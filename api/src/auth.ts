@@ -7,6 +7,12 @@ import * as schema from './db/schema.js';
 
 const vercelUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 
+// Endereço(s) da versão web do app, separados por vírgula (variável WEB_URL na Vercel).
+const webOrigins = (process.env.WEB_URL ?? '')
+  .split(',')
+  .map((url) => url.trim().replace(/\/$/, ''))
+  .filter(Boolean);
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? (vercelUrl ? `https://${vercelUrl}` : undefined),
   database: drizzleAdapter(db, { provider: 'pg', schema }),
@@ -14,6 +20,7 @@ export const auth = betterAuth({
   plugins: [expo()],
   trustedOrigins: [
     'moonstyle://',
+    ...webOrigins,
     // Expo Go durante o desenvolvimento
     'exp://',
     'exp://**',
