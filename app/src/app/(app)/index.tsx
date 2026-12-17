@@ -18,7 +18,7 @@ export default function Home() {
         <Logo size={72} />
         <Text style={[styles.title, { color: t.ink }]}>Olá, {firstName}</Text>
         <Text style={{ color: t.muted, textAlign: 'center' }}>
-          Sua conta está criada. Os primeiros passos e o feed chegam na próxima etapa.
+          Seu perfil está pronto. O feed chega na próxima etapa.
         </Text>
       </View>
       <Button title="Sair" variant="outline" onPress={() => authClient.signOut()} />

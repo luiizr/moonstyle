@@ -3,6 +3,8 @@ import express from 'express';
 
 import { auth } from './auth.js';
 import { hasDatabase, sql } from './db/index.js';
+import { meRouter } from './routes/me.js';
+import { usernamesRouter } from './routes/usernames.js';
 
 const app = express();
 
@@ -31,6 +33,9 @@ app.all('/api/auth/*splat', toNodeHandler(auth));
 
 app.use(express.json());
 
+app.use('/api/me', meRouter);
+app.use('/api/usernames', usernamesRouter);
+
 app.get('/', (_req, res) => {
   res.json({ name: 'MoonStyle API', status: 'ok' });
 });
@@ -47,6 +52,12 @@ app.get('/api/health', async (_req, res) => {
     console.error(error);
     res.status(500).json({ api: 'ok', banco: 'erro' });
   }
+});
+
+// Erros inesperados viram uma resposta em JSON, sem derrubar a função.
+app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error(error);
+  res.status(500).json({ error: 'Erro inesperado. Tente de novo.' });
 });
 
 export default app;

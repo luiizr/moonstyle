@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -5,31 +6,50 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { authClient } from '@/lib/auth-client';
+import { useMe } from '@/lib/me';
 
 SplashScreen.preventAutoHideAsync();
 
+const queryClient = new QueryClient();
+
 export default function RootLayout() {
   const scheme = useColorScheme();
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <StatusBar style="auto" />
+        <Routes />
+      </ThemeProvider>
+    </QueryClientProvider>
+  );
+}
+
+// Decide para onde a pessoa vai: login, primeiros passos ou o app.
+function Routes() {
   const { data: session, isPending } = authClient.useSession();
+  const signedIn = Boolean(session);
+  const me = useMe(signedIn);
+  const loading = isPending || (signedIn && me.isPending);
 
   useEffect(() => {
-    if (!isPending) SplashScreen.hideAsync();
-  }, [isPending]);
+    if (!loading) SplashScreen.hideAsync();
+  }, [loading]);
 
-  if (isPending) return null;
+  if (loading) return null;
 
-  const signedIn = Boolean(session);
+  // Se a API falhar, cai nos primeiros passos; ao salvar, o perfil é recarregado.
+  const onboarded = Boolean(me.data?.profile);
   return (
-    <ThemeProvider value={scheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={signedIn}>
-          <Stack.Screen name="(app)" />
-        </Stack.Protected>
-        <Stack.Protected guard={!signedIn}>
-          <Stack.Screen name="(auth)" />
-        </Stack.Protected>
-      </Stack>
-    </ThemeProvider>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Protected guard={signedIn && onboarded}>
+        <Stack.Screen name="(app)" />
+      </Stack.Protected>
+      <Stack.Protected guard={signedIn && !onboarded}>
+        <Stack.Screen name="(onboarding)" />
+      </Stack.Protected>
+      <Stack.Protected guard={!signedIn}>
+        <Stack.Screen name="(auth)" />
+      </Stack.Protected>
+    </Stack>
   );
 }
