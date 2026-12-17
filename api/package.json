@@ -1,0 +1,28 @@
+{
+  "name": "moonstyle-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/dev.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "node scripts/migrate.mjs",
+    "db:generate": "drizzle-kit generate",
+    "auth:generate": "npx auth@latest generate --config src/auth.ts --output src/db/auth-schema.ts"
+  },
+  "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.30",
+    "@better-auth/expo": "^1.7.30",
+    "@neondatabase/serverless": "^1.2.2",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  }
+}

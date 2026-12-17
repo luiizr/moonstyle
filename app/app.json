@@ -1,0 +1,60 @@
+{
+  "expo": {
+    "name": "MoonStyle",
+    "slug": "moonstyle",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "moonstyle",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F4F3EF",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4F3EF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
+          "dark": {
+            "backgroundColor": "#121211"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "O MoonStyle usa suas fotos para a foto de perfil, check-ins e importação de fichas de treino.",
+          "cameraPermission": "O MoonStyle usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O MoonStyle usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino.",
+          "recordAudioAndroid": false
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
