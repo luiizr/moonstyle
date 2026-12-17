@@ -6,6 +6,26 @@ import { hasDatabase, sql } from './db/index.js';
 
 const app = express();
 
+// Libera chamadas do app rodando no navegador do PC (Expo web em localhost).
+// O app no celular não passa por CORS, então não precisa disso.
+const isLocalOrigin = (origin: string) => /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && isLocalOrigin(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Vary', 'Origin');
+  }
+  if (req.method === 'OPTIONS') {
+    res.sendStatus(204);
+    return;
+  }
+  next();
+});
+
 // O Better Auth lê o corpo da requisição sozinho, então vem antes do express.json().
 app.all('/api/auth/*splat', toNodeHandler(auth));
 
