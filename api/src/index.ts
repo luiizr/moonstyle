@@ -3,6 +3,7 @@ import express from 'express';
 
 import { auth } from './auth.js';
 import { hasDatabase, sql } from './db/index.js';
+import { exercisesRouter } from './routes/exercises.js';
 import { groupsRouter } from './routes/groups.js';
 import { meRouter } from './routes/me.js';
 import { usernamesRouter } from './routes/usernames.js';
@@ -34,10 +35,13 @@ app.use((req, res, next) => {
 app.all('/api/auth/*splat', toNodeHandler(auth));
 
 app.use(express.json());
+// Fotos de exercícios e músculos (na Vercel, public/ já sai pela CDN).
+app.use('/media', express.static('public/media', { maxAge: '30d' }));
 
 app.use('/api/me', meRouter);
 app.use('/api/usernames', usernamesRouter);
 app.use('/api/groups', groupsRouter);
+app.use('/api/exercises', exercisesRouter);
 app.use('/api', workoutsRouter);
 
 app.get('/', (_req, res) => {
