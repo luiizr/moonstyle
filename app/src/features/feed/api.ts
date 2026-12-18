@@ -17,6 +17,7 @@ export type FeedItem = {
   likes: number;
   comments: number;
   likedByMe: boolean;
+  savedByMe: boolean;
   author: Author;
   muscles: string[];
   exerciseNames: string[];
@@ -56,12 +57,14 @@ export type WorkoutDetail = {
   comments: { id: string; body: string; createdAt: string; author: Author }[];
 };
 
-export function useFeed() {
+export type FeedTab = 'seguindo' | 'descobrir';
+
+export function useFeed(tab: FeedTab) {
   return useInfiniteQuery({
-    queryKey: ['feed'],
+    queryKey: ['feed', tab],
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) =>
-      apiFetch<FeedPage>(`/api/feed${pageParam ? `?cursor=${encodeURIComponent(pageParam)}` : ''}`),
+      apiFetch<FeedPage>(`/api/feed?tab=${tab}${pageParam ? `&cursor=${encodeURIComponent(pageParam)}` : ''}`),
     getNextPageParam: (last) => last.nextCursor,
   });
 }
@@ -74,19 +77,21 @@ export function useWorkout(id: string) {
   return useQuery({ queryKey: ['workout', id], queryFn: () => apiFetch<WorkoutDetail>(`/api/workouts/${id}`) });
 }
 
+// Atualiza um post em todas as abas do feed que estão na memória.
+function patchFeed(qc: ReturnType<typeof useQueryClient>, id: string, change: Partial<FeedItem>) {
+  qc.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, (data) =>
+    data && {
+      ...data,
+      pages: data.pages.map((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, ...change } : it)) })),
+    },
+  );
+}
+
 // Curtir/descurtir: atualiza a tela na hora e corrige com a resposta da API.
 export function useToggleLike(id: string) {
   const qc = useQueryClient();
   const patch = (liked: boolean, likes: number) => {
-    qc.setQueryData<InfiniteData<FeedPage>>(['feed'], (data) =>
-      data && {
-        ...data,
-        pages: data.pages.map((p) => ({
-          ...p,
-          items: p.items.map((it) => (it.id === id ? { ...it, likedByMe: liked, likes } : it)),
-        })),
-      },
-    );
+    patchFeed(qc, id, { likedByMe: liked, likes });
     qc.setQueryData<WorkoutDetail>(['workout', id], (w) => w && { ...w, likedByMe: liked, likes });
   };
   return useMutation({
@@ -108,6 +113,30 @@ export function useAddComment(id: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['workout', id] });
       qc.invalidateQueries({ queryKey: ['feed'] });
+    },
+  });
+}
+
+export function useToggleSave(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch<{ saved: boolean }>(`/api/workouts/${id}/save`, { method: 'POST' }),
+    onMutate: (saved: boolean) => {
+      patchFeed(qc, id, { savedByMe: !saved });
+      return saved;
+    },
+    onError: (_e, saved) => patchFeed(qc, id, { savedByMe: saved }),
+    onSuccess: (r) => patchFeed(qc, id, { savedByMe: r.saved }),
+  });
+}
+
+export function useDeleteWorkout(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => apiFetch(`/api/workouts/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['feed'] });
+      qc.invalidateQueries({ queryKey: ['streak'] });
     },
   });
 }

@@ -7,6 +7,7 @@ import { exercisesRouter } from './routes/exercises.js';
 import { groupsRouter } from './routes/groups.js';
 import { meRouter } from './routes/me.js';
 import { usernamesRouter } from './routes/usernames.js';
+import { usersRouter } from './routes/users.js';
 import { workoutsRouter } from './routes/workouts.js';
 
 const app = express();
@@ -61,6 +62,7 @@ app.use('/api/me', meRouter);
 app.use('/api/usernames', usernamesRouter);
 app.use('/api/groups', groupsRouter);
 app.use('/api/exercises', exercisesRouter);
+app.use('/api/users', usersRouter);
 app.use('/api', workoutsRouter);
 
 // Erros inesperados viram uma resposta em JSON, sem derrubar a função.

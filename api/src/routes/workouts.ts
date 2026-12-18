@@ -3,7 +3,7 @@ import express, { Router } from 'express';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
-import { groupMember, profile, user, workout, workoutComment, workoutExercise, workoutLike, workoutSet } from '../db/schema.js';
+import { follow, groupMember, profile, user, workout, workoutComment, workoutExercise, workoutLike, workoutSave, workoutSet } from '../db/schema.js';
 import { saveImage, StorageNotConfigured } from '../lib/images.js';
 import { computeStreak, dayKey } from '../lib/streak.js';
 import { requireAuth } from '../session.js';
@@ -21,11 +21,16 @@ function author() {
   return { id: user.id, name: user.name, image: user.image, username: profile.username };
 }
 
-// Feed: treinos de todo mundo, do mais novo para o mais antigo (seguir pessoas vem depois).
+// Feed. "seguindo" = você e quem você segue; "descobrir" = todo mundo.
 workoutsRouter.get('/feed', async (req, res) => {
   const me = req.session!.user.id;
   const cursor = typeof req.query.cursor === 'string' ? new Date(req.query.cursor) : null;
+  const following = req.query.tab !== 'descobrir';
   const likedByMe = sql<boolean>`exists(select 1 from ${workoutLike} where ${workoutLike.workoutId} = ${workout.id} and ${workoutLike.userId} = ${me})`;
+  const savedByMe = sql<boolean>`exists(select 1 from ${workoutSave} where ${workoutSave.workoutId} = ${workout.id} and ${workoutSave.userId} = ${me})`;
+  const scope = following
+    ? sql`(${workout.userId} = ${me} or ${workout.userId} in (select ${follow.followingId} from ${follow} where ${follow.followerId} = ${me}))`
+    : undefined;
 
   const rows = await db
     .select({
@@ -41,12 +46,13 @@ workoutsRouter.get('/feed', async (req, res) => {
       likes: likesCount,
       comments: commentsCount,
       likedByMe,
+      savedByMe,
       author: author(),
     })
     .from(workout)
     .innerJoin(user, eq(user.id, workout.userId))
     .leftJoin(profile, eq(profile.userId, workout.userId))
-    .where(cursor && !Number.isNaN(cursor.getTime()) ? lt(workout.createdAt, cursor) : undefined)
+    .where(and(cursor && !Number.isNaN(cursor.getTime()) ? lt(workout.createdAt, cursor) : undefined, scope))
     .orderBy(desc(workout.createdAt))
     .limit(PAGE);
 
@@ -324,4 +330,33 @@ workoutsRouter.post('/workouts/:id/photo', express.raw({ type: 'image/*', limit:
     : [];
   for (const m of memberships) await upsertCheckin(m.groupId, me, url, w.id);
   res.json({ photoUrl: url, groups: memberships.map((m) => m.groupId) });
+});
+
+workoutsRouter.post('/workouts/:id/save', async (req, res) => {
+  const me = req.session!.user.id;
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success) {
+    res.status(404).json({ error: 'Treino não encontrado.' });
+    return;
+  }
+  const removed = await db
+    .delete(workoutSave)
+    .where(and(eq(workoutSave.workoutId, id.data), eq(workoutSave.userId, me)))
+    .returning();
+  if (!removed.length) await db.insert(workoutSave).values({ workoutId: id.data, userId: me }).onConflictDoNothing();
+  res.json({ saved: !removed.length });
+});
+
+// Só quem postou pode apagar o próprio treino.
+workoutsRouter.delete('/workouts/:id', async (req, res) => {
+  const me = req.session!.user.id;
+  const id = z.uuid().safeParse(req.params.id);
+  const removed = id.success
+    ? await db.delete(workout).where(and(eq(workout.id, id.data), eq(workout.userId, me))).returning({ id: workout.id })
+    : [];
+  if (!removed.length) {
+    res.status(404).json({ error: 'Treino não encontrado.' });
+    return;
+  }
+  res.json({ ok: true });
 });
