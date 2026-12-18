@@ -25,3 +25,13 @@ export function dayAndTime(iso: string) {
   if (d.toDateString() === yesterday.toDateString()) return `Ontem às ${time}`;
   return `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} às ${time}`;
 }
+
+// "quinta, 18 de dez · 07:12"
+export function weekdayDateTime(iso: string) {
+  const d = new Date(iso);
+  const weekday = d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '');
+  const day = d.getDate();
+  const month = d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+  const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${weekday}, ${day} de ${month} · ${time}`;
+}

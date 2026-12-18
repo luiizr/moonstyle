@@ -4,14 +4,11 @@ import { Router } from 'express';
 
 import { auth } from '../auth.js';
 import { EQUIPMENT, EXERCISES, type Exercise, findMuscle, MUSCLES } from '../data/exercises.js';
-import { MEDIA } from '../data/media.js';
+import { exerciseImage, media } from '../lib/exercise-media.js';
 import { db } from '../db/index.js';
 import { workout, workoutExercise, workoutSet } from '../db/schema.js';
-import { publicBase } from '../lib/public-url.js';
 
 export const exercisesRouter = Router();
-
-const media = (file: string) => (MEDIA.has(file) ? `${publicBase()}/media/${file}` : null);
 
 // Tira acentos e caixa para a busca ("triceps" acha "Tríceps").
 export const normalize = (s: string) =>
@@ -29,7 +26,7 @@ function summary(x: Exercise) {
     secondary: x.secondary,
     equipment: x.equipment,
     equipmentName: EQUIPMENT[x.equipment],
-    image: media(`exercises/${x.slug}-1.webp`) ?? media(`exercises/${x.slug}-2.webp`),
+    image: exerciseImage(x.slug),
   };
 }
 
@@ -54,7 +51,9 @@ exercisesRouter.get('/', (req, res) => {
       (!q || [x.name, ...(x.aliases ?? [])].some((n) => normalize(n).includes(q))),
   )
     // Quem trabalha o músculo como principal aparece primeiro.
-    .sort((a, b) => Number(b.primary === muscle) - Number(a.primary === muscle) || a.name.localeCompare(b.name, 'pt-BR'));
+    .sort(
+      (a, b) => Number(b.primary === muscle) - Number(a.primary === muscle) || a.name.localeCompare(b.name, 'pt-BR'),
+    );
   res.json({ items: items.map(summary), equipment: EQUIPMENT });
 });
 
@@ -67,7 +66,9 @@ exercisesRouter.get('/:slug', async (req, res) => {
 
   // Histórico pessoal só para quem está logado.
   let history = null;
-  const session = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
+  const session = await auth.api.getSession({
+    headers: fromNodeHeaders(req.headers),
+  });
   if (session) {
     const rows = await db
       .select({
@@ -85,7 +86,12 @@ exercisesRouter.get('/:slug', async (req, res) => {
       .limit(10);
     history = {
       record: rows.reduce((m, r) => Math.max(m, Number(r.best) || 0), 0) || null,
-      sessions: rows.map((r) => ({ workoutId: r.workoutId, date: r.startedAt, bestKg: Number(r.best), reps: Number(r.reps) })),
+      sessions: rows.map((r) => ({
+        workoutId: r.workoutId,
+        date: r.startedAt,
+        bestKg: Number(r.best),
+        reps: Number(r.reps),
+      })),
     };
   }
 
@@ -93,7 +99,11 @@ exercisesRouter.get('/:slug', async (req, res) => {
     ...summary(x),
     primaryName: findMuscle(x.primary)?.name,
     secondaryNames: x.secondary.map((s) => findMuscle(s)?.name),
-    images: [media(`exercises/${x.slug}-1.webp`), media(`exercises/${x.slug}-2.webp`)].filter(Boolean),
+    images: [
+      media(`exercises/${x.slug}.webp`),
+      media(`exercises/${x.slug}-1.webp`),
+      media(`exercises/${x.slug}-2.webp`),
+    ].filter(Boolean),
     muscleImage: media(`muscles/${x.primary}.webp`),
     steps: x.steps,
     focus: x.focus,

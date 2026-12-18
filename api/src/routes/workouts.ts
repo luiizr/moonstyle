@@ -1,9 +1,21 @@
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
+import { exerciseImage, findExerciseByName } from '../lib/exercise-media.js';
 import express, { Router } from 'express';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
-import { follow, groupMember, profile, user, workout, workoutComment, workoutExercise, workoutLike, workoutSave, workoutSet } from '../db/schema.js';
+import {
+  follow,
+  groupMember,
+  profile,
+  user,
+  workout,
+  workoutComment,
+  workoutExercise,
+  workoutLike,
+  workoutSave,
+  workoutSet,
+} from '../db/schema.js';
 import { saveImage, StorageNotConfigured } from '../lib/images.js';
 import { computeStreak, dayKey } from '../lib/streak.js';
 import { requireAuth } from '../session.js';
@@ -18,7 +30,12 @@ const likesCount = sql<number>`(select count(*)::int from ${workoutLike} where $
 const commentsCount = sql<number>`(select count(*)::int from ${workoutComment} where ${workoutComment.workoutId} = ${workout.id})`;
 
 function author() {
-  return { id: user.id, name: user.name, image: user.image, username: profile.username };
+  return {
+    id: user.id,
+    name: user.name,
+    image: user.image,
+    username: profile.username,
+  };
 }
 
 // Feed. "seguindo" = você e quem você segue; "descobrir" = todo mundo.
@@ -59,7 +76,11 @@ workoutsRouter.get('/feed', async (req, res) => {
   const ids = rows.map((r) => r.id);
   const exercises = ids.length
     ? await db
-        .select({ workoutId: workoutExercise.workoutId, name: workoutExercise.name, muscle: workoutExercise.muscle })
+        .select({
+          workoutId: workoutExercise.workoutId,
+          name: workoutExercise.name,
+          muscle: workoutExercise.muscle,
+        })
         .from(workoutExercise)
         .where(inArray(workoutExercise.workoutId, ids))
         .orderBy(workoutExercise.position)
@@ -71,7 +92,10 @@ workoutsRouter.get('/feed', async (req, res) => {
     return { ...r, muscles, exerciseNames: own.map((e) => e.name) };
   });
   const last = rows[rows.length - 1];
-  res.json({ items, nextCursor: rows.length === PAGE && last ? last.createdAt.toISOString() : null });
+  res.json({
+    items,
+    nextCursor: rows.length === PAGE && last ? last.createdAt.toISOString() : null,
+  });
 });
 
 workoutsRouter.get('/streak', async (req, res) => {
@@ -127,7 +151,12 @@ workoutsRouter.get('/workouts/:id', async (req, res) => {
     ? await db
         .select()
         .from(workoutSet)
-        .where(inArray(workoutSet.exerciseId, exercises.map((e) => e.id)))
+        .where(
+          inArray(
+            workoutSet.exerciseId,
+            exercises.map((e) => e.id),
+          ),
+        )
         .orderBy(workoutSet.position)
     : [];
 
@@ -143,7 +172,12 @@ workoutsRouter.get('/workouts/:id', async (req, res) => {
     .map(([name, n]) => ({ name, percent: Math.round((n / total) * 100) }));
 
   const comments = await db
-    .select({ id: workoutComment.id, body: workoutComment.body, createdAt: workoutComment.createdAt, author: author() })
+    .select({
+      id: workoutComment.id,
+      body: workoutComment.body,
+      createdAt: workoutComment.createdAt,
+      author: author(),
+    })
     .from(workoutComment)
     .innerJoin(user, eq(user.id, workoutComment.userId))
     .leftJoin(profile, eq(profile.userId, workoutComment.userId))
@@ -153,14 +187,25 @@ workoutsRouter.get('/workouts/:id', async (req, res) => {
   res.json({
     ...w,
     muscles,
-    exercises: exercises.map((e) => ({
-      id: e.id,
-      name: e.name,
-      muscle: e.muscle,
-      sets: sets
-        .filter((s) => s.exerciseId === e.id)
-        .map((s) => ({ id: s.id, warmup: s.warmup, weightKg: s.weightKg, reps: s.reps, isPr: s.isPr })),
-    })),
+    exercises: exercises.map((e) => {
+      const lib = findExerciseByName(e.name);
+      return {
+        id: e.id,
+        name: e.name,
+        muscle: e.muscle,
+        slug: lib?.slug ?? null,
+        image: lib ? exerciseImage(lib.slug) : null,
+        sets: sets
+          .filter((s) => s.exerciseId === e.id)
+          .map((s) => ({
+            id: s.id,
+            warmup: s.warmup,
+            weightKg: s.weightKg,
+            reps: s.reps,
+            isPr: s.isPr,
+          })),
+      };
+    }),
     comments,
   });
 });
@@ -193,7 +238,11 @@ workoutsRouter.post('/workouts/:id/comments', async (req, res) => {
   }
   const [c] = await db
     .insert(workoutComment)
-    .values({ workoutId: id.data, userId: req.session!.user.id, body: body.data.body })
+    .values({
+      workoutId: id.data,
+      userId: req.session!.user.id,
+      body: body.data.body,
+    })
     .returning();
   res.status(201).json(c);
 });
@@ -237,7 +286,10 @@ workoutsRouter.post('/workouts', async (req, res) => {
   // Recorde: a maior carga já feita naquele exercício (pelo nome), comparada com o histórico.
   const names = data.exercises.map((e) => e.name);
   const previous = await db
-    .select({ name: workoutExercise.name, max: sql<number | null>`max(${workoutSet.weightKg})` })
+    .select({
+      name: workoutExercise.name,
+      max: sql<number | null>`max(${workoutSet.weightKg})`,
+    })
     .from(workoutSet)
     .innerJoin(workoutExercise, eq(workoutExercise.id, workoutSet.exerciseId))
     .innerJoin(workout, eq(workout.id, workoutExercise.workoutId))
@@ -251,7 +303,8 @@ workoutsRouter.post('/workouts', async (req, res) => {
   const plan = data.exercises.map((e) => {
     const work = e.sets.filter((s) => !s.warmup);
     const top = Math.max(0, ...work.map((s) => s.weightKg ?? 0));
-    const prIndex = best.has(e.name) && top > (best.get(e.name) ?? 0) ? e.sets.findIndex((s) => !s.warmup && s.weightKg === top) : -1;
+    const prIndex =
+      best.has(e.name) && top > (best.get(e.name) ?? 0) ? e.sets.findIndex((s) => !s.warmup && s.weightKg === top) : -1;
     if (prIndex >= 0) prs++;
     for (const s of work) {
       setsCount++;
@@ -278,7 +331,12 @@ workoutsRouter.post('/workouts', async (req, res) => {
   for (const [i, e] of plan.entries()) {
     const [ex] = await db
       .insert(workoutExercise)
-      .values({ workoutId: w.id, position: i, name: e.name, muscle: e.muscle ?? null })
+      .values({
+        workoutId: w.id,
+        position: i,
+        name: e.name,
+        muscle: e.muscle ?? null,
+      })
       .returning({ id: workoutExercise.id });
     if (e.sets.length) {
       await db.insert(workoutSet).values(
@@ -304,7 +362,10 @@ workoutsRouter.post('/workouts/:id/photo', express.raw({ type: 'image/*', limit:
     res.status(400).json({ error: 'Envie a foto do treino.' });
     return;
   }
-  const [w] = await db.select({ id: workout.id }).from(workout).where(and(eq(workout.id, id.data), eq(workout.userId, me)));
+  const [w] = await db
+    .select({ id: workout.id })
+    .from(workout)
+    .where(and(eq(workout.id, id.data), eq(workout.userId, me)));
   if (!w) {
     res.status(404).json({ error: 'Treino não encontrado.' });
     return;
@@ -321,7 +382,10 @@ workoutsRouter.post('/workouts/:id/photo', express.raw({ type: 'image/*', limit:
   }
   await db.update(workout).set({ photoUrl: url }).where(eq(workout.id, w.id));
 
-  const requested = typeof req.query.groups === 'string' ? req.query.groups.split(',').filter((g) => z.uuid().safeParse(g).success) : [];
+  const requested =
+    typeof req.query.groups === 'string'
+      ? req.query.groups.split(',').filter((g) => z.uuid().safeParse(g).success)
+      : [];
   const memberships = requested.length
     ? await db
         .select({ groupId: groupMember.groupId })
@@ -352,7 +416,10 @@ workoutsRouter.delete('/workouts/:id', async (req, res) => {
   const me = req.session!.user.id;
   const id = z.uuid().safeParse(req.params.id);
   const removed = id.success
-    ? await db.delete(workout).where(and(eq(workout.id, id.data), eq(workout.userId, me))).returning({ id: workout.id })
+    ? await db
+        .delete(workout)
+        .where(and(eq(workout.id, id.data), eq(workout.userId, me)))
+        .returning({ id: workout.id })
     : [];
   if (!removed.length) {
     res.status(404).json({ error: 'Treino não encontrado.' });

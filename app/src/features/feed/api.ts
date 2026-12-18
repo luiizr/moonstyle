@@ -52,6 +52,8 @@ export type WorkoutDetail = {
     id: string;
     name: string;
     muscle: string | null;
+    slug: string | null;
+    image: string | null;
     sets: { id: string; warmup: boolean; weightKg: number | null; reps: number | null; isPr: boolean }[];
   }[];
   comments: { id: string; body: string; createdAt: string; author: Author }[];
