@@ -42,18 +42,12 @@ export function StreakCard({ streak }: { streak: Streak }) {
           const done = d.state === 'done';
           return (
             <View key={d.date} style={styles.day}>
-              {isToday ? (
-                <View
-                  style={[
-                    styles.circle,
-                    {
-                      borderWidth: 2,
-                      borderColor: t.gold,
-                      backgroundColor: t.dark ? 'rgba(240,192,56,0.2)' : t.goldSoft,
-                    },
-                  ]}>
-                  {done ? <MoonPhase fraction={d.fraction} size={26} /> : null}
-                </View>
+              {isToday && done ? (
+                // Hoje com treino: só a lua, em dourado, do mesmo tamanho das outras.
+                <MoonPhase fraction={d.fraction} color={t.gold} />
+              ) : isToday ? (
+                // Hoje ainda sem treino: contorno dourado fino.
+                <View style={[styles.circle, { borderWidth: 1.5, borderColor: t.gold }]} />
               ) : done ? (
                 <MoonPhase fraction={d.fraction} />
               ) : d.state === 'rest' ? (
