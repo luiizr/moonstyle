@@ -22,6 +22,13 @@
       "when": 1797523122633,
       "tag": "0002_workouts",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797593715875,
+      "tag": "0003_groups",
+      "breakpoints": true
     }
   ]
 }

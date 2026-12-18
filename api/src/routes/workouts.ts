@@ -1,11 +1,13 @@
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 
 import { db } from '../db/index.js';
-import { profile, user, workout, workoutComment, workoutExercise, workoutLike, workoutSet } from '../db/schema.js';
+import { groupMember, profile, user, workout, workoutComment, workoutExercise, workoutLike, workoutSet } from '../db/schema.js';
+import { saveImage, StorageNotConfigured } from '../lib/images.js';
 import { computeStreak, dayKey } from '../lib/streak.js';
 import { requireAuth } from '../session.js';
+import { upsertCheckin } from './groups.js';
 
 export const workoutsRouter = Router();
 workoutsRouter.use(requireAuth);
@@ -286,4 +288,40 @@ workoutsRouter.post('/workouts', async (req, res) => {
     }
   }
   res.status(201).json({ id: w.id });
+});
+
+// Foto do treino. Com ?groups=id1,id2 ela também vale como foto do dia nesses grupos.
+workoutsRouter.post('/workouts/:id/photo', express.raw({ type: 'image/*', limit: '4mb' }), async (req, res) => {
+  const me = req.session!.user.id;
+  const id = z.uuid().safeParse(req.params.id);
+  if (!id.success || !Buffer.isBuffer(req.body) || !req.body.length) {
+    res.status(400).json({ error: 'Envie a foto do treino.' });
+    return;
+  }
+  const [w] = await db.select({ id: workout.id }).from(workout).where(and(eq(workout.id, id.data), eq(workout.userId, me)));
+  if (!w) {
+    res.status(404).json({ error: 'Treino não encontrado.' });
+    return;
+  }
+  let url: string;
+  try {
+    url = await saveImage(`workouts/${me}`, req.body);
+  } catch (e) {
+    if (e instanceof StorageNotConfigured) {
+      res.status(503).json({ error: 'Armazenamento de fotos ainda não configurado.' });
+      return;
+    }
+    throw e;
+  }
+  await db.update(workout).set({ photoUrl: url }).where(eq(workout.id, w.id));
+
+  const requested = typeof req.query.groups === 'string' ? req.query.groups.split(',').filter((g) => z.uuid().safeParse(g).success) : [];
+  const memberships = requested.length
+    ? await db
+        .select({ groupId: groupMember.groupId })
+        .from(groupMember)
+        .where(and(eq(groupMember.userId, me), inArray(groupMember.groupId, requested)))
+    : [];
+  for (const m of memberships) await upsertCheckin(m.groupId, me, url, w.id);
+  res.json({ photoUrl: url, groups: memberships.map((m) => m.groupId) });
 });

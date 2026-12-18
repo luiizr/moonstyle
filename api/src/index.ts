@@ -3,6 +3,7 @@ import express from 'express';
 
 import { auth } from './auth.js';
 import { hasDatabase, sql } from './db/index.js';
+import { groupsRouter } from './routes/groups.js';
 import { meRouter } from './routes/me.js';
 import { usernamesRouter } from './routes/usernames.js';
 import { workoutsRouter } from './routes/workouts.js';
@@ -36,6 +37,7 @@ app.use(express.json());
 
 app.use('/api/me', meRouter);
 app.use('/api/usernames', usernamesRouter);
+app.use('/api/groups', groupsRouter);
 app.use('/api', workoutsRouter);
 
 app.get('/', (_req, res) => {
