@@ -2,5 +2,5 @@ import app from './index.js';
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => {
-  console.log(`MoonStyle API em http://localhost:${port}`);
+  console.log(`Stride API em http://localhost:${port}`);
 });

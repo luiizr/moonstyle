@@ -41,7 +41,7 @@ app.use('/media', express.static('public/media', { maxAge: '30d' }));
 
 // Rotas abertas antes dos roteadores, porque o de treinos (em /api) exige login.
 app.get('/', (_req, res) => {
-  res.json({ name: 'MoonStyle API', status: 'ok' });
+  res.json({ name: 'Stride API', status: 'ok' });
 });
 
 app.get('/api/health', async (_req, res) => {

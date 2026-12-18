@@ -42,7 +42,7 @@ export default function Login() {
           <View style={[styles.logo, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
             <Logo size={36} color={t.gold} />
           </View>
-          <Text style={[type.displayLgMobile, { color: t.ink, marginBottom: 4 }]}>MoonStyle</Text>
+          <Text style={[type.displayLgMobile, { color: t.ink, marginBottom: 4 }]}>Stride</Text>
           <Text style={[type.bodyMd, { color: t.muted }]}>Treine todo dia. Veja sua lua encher.</Text>
         </View>
 

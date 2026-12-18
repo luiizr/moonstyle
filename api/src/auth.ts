@@ -19,6 +19,7 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
   plugins: [expo()],
   trustedOrigins: [
+    'stride://',
     'moonstyle://',
     ...webOrigins,
     // Expo Go durante o desenvolvimento

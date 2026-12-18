@@ -8,7 +8,7 @@ export const authClient = createAuthClient({
   baseURL: API_URL,
   plugins: [
     expoClient({
-      scheme: 'moonstyle',
+      scheme: 'stride',
       storagePrefix: 'moonstyle',
       storage: SecureStore,
     }),

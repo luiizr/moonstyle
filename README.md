@@ -1,4 +1,4 @@
-# MoonStyle
+# Stride
 
 App de treino gratuito, em português.
 

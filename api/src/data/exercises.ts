@@ -1,4 +1,4 @@
-// Biblioteca de exercícios do MoonStyle (conteúdo próprio, em português).
+// Biblioteca de exercícios do Stride (conteúdo próprio, em português).
 // As fotos ficam em api/public/exercises/<slug>-1.webp (início) e <slug>-2.webp (fim do movimento).
 
 export const MUSCLES = [

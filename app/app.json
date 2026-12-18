@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "MoonStyle",
-    "slug": "moonstyle",
+    "name": "Stride",
+    "slug": "stride",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "moonstyle",
+    "scheme": "stride",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false
@@ -39,14 +39,14 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "O MoonStyle usa suas fotos para a foto de perfil, check-ins e importação de fichas de treino.",
-          "cameraPermission": "O MoonStyle usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino."
+          "photosPermission": "O Stride usa suas fotos para a foto de perfil, check-ins e importação de fichas de treino.",
+          "cameraPermission": "O Stride usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "O MoonStyle usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino.",
+          "cameraPermission": "O Stride usa a câmera para fotos de perfil, check-ins diários e para fotografar sua ficha de treino.",
           "recordAudioAndroid": false
         }
       ],

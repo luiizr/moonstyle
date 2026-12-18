@@ -453,7 +453,7 @@ export default function Onboarding() {
 }
 
 function GroupInvite({ t, onSkip }: { t: Theme; onSkip: () => void }) {
-  const soon = () => Alert.alert('Em breve', 'Os grupos chegam nas próximas versões do MoonStyle.');
+  const soon = () => Alert.alert('Em breve', 'Os grupos chegam nas próximas versões do Stride.');
   const items: { icon: React.ComponentProps<typeof Feather>['name']; text: string }[] = [
     { icon: 'camera', text: 'Foto diária do treino conta para a sequência do grupo' },
     { icon: 'calendar', text: 'Calendário de fotos e ranking' },

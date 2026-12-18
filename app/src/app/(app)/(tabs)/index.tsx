@@ -55,7 +55,7 @@ export default function Feed() {
                 letterSpacing: -0.2,
               },
             ]}>
-            MoonStyle
+            Stride
           </Text>
         </View>
         <View style={styles.brandRow}>
