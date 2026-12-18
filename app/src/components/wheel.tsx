@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
+import { useWebDrag } from '@/lib/web-drag';
 import { fonts, type, useTheme } from '@/theme';
 
 export const WHEEL_ITEM = 34;
@@ -12,6 +13,7 @@ type Props = { items: string[]; index: number; onChange: (i: number) => void };
 export function Wheel({ items, index, onChange }: Props) {
   const t = useTheme();
   const ref = useRef<ScrollViewInstance>(null);
+  useWebDrag(ref, { horizontal: false, step: ITEM });
 
   useEffect(() => {
     ref.current?.scrollTo({ y: index * ITEM, animated: false });
@@ -23,7 +25,7 @@ export function Wheel({ items, index, onChange }: Props) {
       <ScrollView
         ref={ref}
         showsVerticalScrollIndicator={false}
-        snapToInterval={ITEM}
+        snapToInterval={Platform.OS === 'web' ? undefined : ITEM}
         decelerationRate="fast"
         scrollEventThrottle={16}
         nestedScrollEnabled

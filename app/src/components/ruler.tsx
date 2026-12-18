@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LayoutChangeEvent, Platform, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
+import { useWebDrag } from '@/lib/web-drag';
 import { type, useTheme } from '@/theme';
 
 type Props = {
@@ -23,6 +24,7 @@ export function Ruler({ min, max, step, value, onChange, major = 10, minorEvery 
   const ref = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
   const count = Math.round((max - min) / step) + 1;
+  useWebDrag(ref, { horizontal: true, step: GAP, ready: width > 0 });
 
   useEffect(() => {
     if (width > 0)
@@ -41,7 +43,7 @@ export function Ruler({ min, max, step, value, onChange, major = 10, minorEvery 
           ref={ref}
           horizontal
           showsHorizontalScrollIndicator={false}
-          snapToInterval={GAP}
+          snapToInterval={Platform.OS === 'web' ? undefined : GAP}
           decelerationRate="fast"
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingHorizontal: width / 2 }}
