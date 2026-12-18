@@ -8,8 +8,7 @@
     "scheme": "stride",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.luiizr.stride"
+      "supportsTablet": false
     },
     "android": {
       "adaptiveIcon": {
@@ -18,8 +17,7 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "package": "com.luiizr.stride"
+      "predictiveBackGestureEnabled": false
     },
     "web": {
       "output": "static",

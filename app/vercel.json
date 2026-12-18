@@ -1,9 +1,21 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://moonstyle-api.vercel.app/api/:path*" }
+    { "source": "/api/:path*", "destination": "https://moonstyle-api.vercel.app/api/:path*" },
+    { "source": "/post/:id", "destination": "/post/[id]" },
+    { "source": "/exercicio/:slug", "destination": "/exercicio/[slug]" },
+    { "source": "/exercicios/:musculo", "destination": "/exercicios/[musculo]" },
+    { "source": "/grupo/:id/ajustes", "destination": "/grupo/[id]/ajustes" },
+    { "source": "/grupo/:id", "destination": "/grupo/[id]" }
+  ],
+  "headers": [
+    {
+      "source": "/manifest.json",
+      "headers": [{ "key": "Content-Type", "value": "application/manifest+json" }]
+    }
   ]
 }
