@@ -408,7 +408,7 @@ groupsRouter.get('/:id/messages', async (req, res) => {
 
   // Avisos de "fulano postou a foto" entram no chat junto com as mensagens.
   const events = await db
-    .select({ id: groupCheckin.id, createdAt: groupCheckin.createdAt, user: authorCols })
+    .select({ id: groupCheckin.id, createdAt: groupCheckin.createdAt, photoUrl: groupCheckin.photoUrl, user: authorCols })
     .from(groupCheckin)
     .innerJoin(user, eq(user.id, groupCheckin.userId))
     .leftJoin(profile, eq(profile.userId, groupCheckin.userId))

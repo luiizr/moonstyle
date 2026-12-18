@@ -36,7 +36,8 @@ exercisesRouter.get('/muscles', (_req, res) => {
     MUSCLES.map((m) => ({
       ...m,
       image: media(`muscles/${m.slug}.webp`),
-      count: EXERCISES.filter((x) => x.primary === m.slug).length,
+      // Conta também quem trabalha o músculo como secundário, igual à lista do músculo.
+      count: EXERCISES.filter((x) => x.primary === m.slug || x.secondary.includes(m.slug as never)).length,
     })),
   );
 });

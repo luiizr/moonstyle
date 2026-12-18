@@ -2,6 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { Href, router } from 'expo-router';
 import { ReactNode, useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -142,7 +143,13 @@ export default function Onboarding() {
   // Termina de vez: o app recarrega o perfil e vai para o início.
   const done = () => queryClient.invalidateQueries({ queryKey: meQueryKey });
 
-  if (step > TOTAL) return <GroupInvite t={t} onSkip={done} />;
+  // Termina e já abre a tela de grupos escolhida (ela só existe depois que o perfil recarrega).
+  const goTo = async (path: string) => {
+    await done();
+    setTimeout(() => router.push(path as Href), 0);
+  };
+
+  if (step > TOTAL) return <GroupInvite t={t} onSkip={done} onGo={goTo} />;
 
   const skippable = step <= 6;
   const skip = () => {
@@ -543,12 +550,7 @@ export default function Onboarding() {
   );
 }
 
-function GroupInvite({ t, onSkip }: { t: Theme; onSkip: () => void }) {
-  const soon = () => {
-    const msg = 'Os grupos chegam nas próximas versões do Stride.';
-    if (Platform.OS === 'web') window.alert(msg);
-    else Alert.alert('Em breve', msg);
-  };
+function GroupInvite({ t, onSkip, onGo }: { t: Theme; onSkip: () => void; onGo: (path: string) => void }) {
   return (
     <Screen>
       <Pressable
@@ -580,8 +582,8 @@ function GroupInvite({ t, onSkip }: { t: Theme; onSkip: () => void }) {
           Nos grupos, cada um posta a foto do treino do dia. Quem falta zera a sequência no grupo.
         </Text>
         <View style={{ gap: 16, marginTop: 32, alignSelf: 'stretch' }}>
-          <RowCard t={t} icon="add-circle-outline" label="Criar um grupo" onPress={soon} />
-          <RowCard t={t} icon="confirmation-number" label="Entrar com código" onPress={soon} />
+          <RowCard t={t} icon="add-circle-outline" label="Criar um grupo" onPress={() => onGo('/grupo/novo')} />
+          <RowCard t={t} icon="confirmation-number" label="Entrar com código" onPress={() => onGo('/grupo/entrar')} />
         </View>
       </View>
       <Pressable accessibilityRole="button" onPress={onSkip} style={styles.notNow}>
