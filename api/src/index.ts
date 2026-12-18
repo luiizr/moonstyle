@@ -5,6 +5,7 @@ import { auth } from './auth.js';
 import { hasDatabase, sql } from './db/index.js';
 import { meRouter } from './routes/me.js';
 import { usernamesRouter } from './routes/usernames.js';
+import { workoutsRouter } from './routes/workouts.js';
 
 const app = express();
 
@@ -35,6 +36,7 @@ app.use(express.json());
 
 app.use('/api/me', meRouter);
 app.use('/api/usernames', usernamesRouter);
+app.use('/api', workoutsRouter);
 
 app.get('/', (_req, res) => {
   res.json({ name: 'MoonStyle API', status: 'ok' });
