@@ -1,13 +1,7 @@
-import { useEffect, useRef } from "react";
-import {
-  ScrollView,
-  ScrollViewInstance,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useEffect, useRef } from 'react';
+import { ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
-import { fonts, useTheme } from "@/theme";
+import { fonts, useTheme } from '@/theme';
 
 const ITEM = 34;
 
@@ -34,22 +28,15 @@ export function Wheel({ items, index, onChange }: Props) {
         nestedScrollEnabled
         contentContainerStyle={{ paddingVertical: ITEM }}
         onScroll={(e) => {
-          const i = Math.min(
-            items.length - 1,
-            Math.max(0, Math.round(e.nativeEvent.contentOffset.y / ITEM)),
-          );
+          const i = Math.min(items.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.y / ITEM)));
           if (i !== index) onChange(i);
-        }}
-      >
+        }}>
         {items.map((label, i) => (
           <View key={label + i} style={styles.item}>
             <Text
               style={
-                i === index
-                  ? { fontFamily: fonts.serif, fontSize: 20, color: t.ink }
-                  : { fontSize: 13, color: t.muted }
-              }
-            >
+                i === index ? { fontFamily: fonts.serif, fontSize: 20, color: t.ink } : { fontSize: 13, color: t.muted }
+              }>
               {label}
             </Text>
           </View>
@@ -61,5 +48,5 @@ export function Wheel({ items, index, onChange }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { height: ITEM * 3, flex: 1 },
-  item: { height: ITEM, alignItems: "center", justifyContent: "center" },
+  item: { height: ITEM, alignItems: 'center', justifyContent: 'center' },
 });

@@ -11,8 +11,18 @@ export const goals: Option<string>[] = [
 ];
 
 export const levels: Option<string>[] = [
-  { value: 'iniciante', title: 'Iniciante', description: 'Menos de 6 meses', icon: { family: 'feather', name: 'feather' } },
-  { value: 'intermediario', title: 'Intermediário', description: 'De 6 meses a 2 anos', icon: { family: 'feather', name: 'bar-chart' } },
+  {
+    value: 'iniciante',
+    title: 'Iniciante',
+    description: 'Menos de 6 meses',
+    icon: { family: 'feather', name: 'feather' },
+  },
+  {
+    value: 'intermediario',
+    title: 'Intermediário',
+    description: 'De 6 meses a 2 anos',
+    icon: { family: 'feather', name: 'bar-chart' },
+  },
   { value: 'avancado', title: 'Avançado', description: 'Mais de 2 anos', icon: { family: 'feather', name: 'award' } },
 ];
 
@@ -31,9 +41,24 @@ export const durations: Option<number>[] = [
 ];
 
 export const sheetChoices: Option<string>[] = [
-  { value: 'fotografar', title: 'Sim, quero fotografar', description: 'Importamos os exercícios da foto', icon: { family: 'feather', name: 'camera' } },
-  { value: 'montar', title: 'Quero montar meu treino', description: 'Escolha exercícios da biblioteca', icon: { family: 'feather', name: 'edit-3' } },
-  { value: 'explorar', title: 'Ainda não', description: 'Quero explorar os exercícios', icon: { family: 'feather', name: 'compass' } },
+  {
+    value: 'fotografar',
+    title: 'Sim, quero fotografar',
+    description: 'Importamos os exercícios da foto',
+    icon: { family: 'feather', name: 'camera' },
+  },
+  {
+    value: 'montar',
+    title: 'Quero montar meu treino',
+    description: 'Escolha exercícios da biblioteca',
+    icon: { family: 'feather', name: 'edit-3' },
+  },
+  {
+    value: 'explorar',
+    title: 'Ainda não',
+    description: 'Quero explorar os exercícios',
+    icon: { family: 'feather', name: 'compass' },
+  },
 ];
 
 export const weekDays = [

@@ -79,11 +79,16 @@ export function useWorkout(id: string) {
 
 // Atualiza um post em todas as abas do feed que estão na memória.
 function patchFeed(qc: ReturnType<typeof useQueryClient>, id: string, change: Partial<FeedItem>) {
-  qc.setQueriesData<InfiniteData<FeedPage>>({ queryKey: ['feed'] }, (data) =>
-    data && {
-      ...data,
-      pages: data.pages.map((p) => ({ ...p, items: p.items.map((it) => (it.id === id ? { ...it, ...change } : it)) })),
-    },
+  qc.setQueriesData<InfiniteData<FeedPage>>(
+    { queryKey: ['feed'] },
+    (data) =>
+      data && {
+        ...data,
+        pages: data.pages.map((p) => ({
+          ...p,
+          items: p.items.map((it) => (it.id === id ? { ...it, ...change } : it)),
+        })),
+      },
   );
 }
 

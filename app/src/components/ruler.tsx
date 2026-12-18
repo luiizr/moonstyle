@@ -1,13 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  LayoutChangeEvent,
-  ScrollView,
-  ScrollViewInstance,
-  StyleSheet,
-  View,
-} from "react-native";
+import { useEffect, useRef, useState } from 'react';
+import { LayoutChangeEvent, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 
-import { useTheme } from "@/theme";
+import { useTheme } from '@/theme';
 
 const GAP = 10; // pixels entre cada marcação
 
@@ -38,10 +32,7 @@ export function Ruler({ min, max, step, value, onChange, major = 10 }: Props) {
   }, [width]);
 
   return (
-    <View
-      onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)}
-      style={styles.wrap}
-    >
+    <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={styles.wrap}>
       {width > 0 ? (
         <ScrollView
           ref={ref}
@@ -52,20 +43,16 @@ export function Ruler({ min, max, step, value, onChange, major = 10 }: Props) {
           scrollEventThrottle={16}
           contentContainerStyle={{ paddingHorizontal: width / 2 }}
           onScroll={(e) => {
-            const i = Math.min(
-              count - 1,
-              Math.max(0, Math.round(e.nativeEvent.contentOffset.x / GAP)),
-            );
+            const i = Math.min(count - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / GAP)));
             const v = Number((min + i * step).toFixed(1));
             if (v !== value) onChange(v);
-          }}
-        >
+          }}>
           <View style={styles.ticks}>
             {Array.from({ length: count }, (_, i) => {
               const isMajor = i % major === 0;
               const isHalf = !isMajor && i % (major / 2) === 0;
               return (
-                <View key={i} style={{ width: GAP, alignItems: "flex-start" }}>
+                <View key={i} style={{ width: GAP, alignItems: 'flex-start' }}>
                   <View
                     style={{
                       width: 1,
@@ -79,19 +66,16 @@ export function Ruler({ min, max, step, value, onChange, major = 10 }: Props) {
           </View>
         </ScrollView>
       ) : null}
-      <View
-        pointerEvents="none"
-        style={[styles.center, { left: width / 2 - 1, backgroundColor: t.ink }]}
-      />
+      <View pointerEvents="none" style={[styles.center, { left: width / 2 - 1, backgroundColor: t.ink }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { height: 30, marginTop: 8 },
-  ticks: { flexDirection: "row", alignItems: "flex-end", height: 30 },
+  ticks: { flexDirection: 'row', alignItems: 'flex-end', height: 30 },
   center: {
-    position: "absolute",
+    position: 'absolute',
     bottom: 0,
     width: 2,
     height: 28,

@@ -82,7 +82,12 @@ export default function Onboarding() {
   const back = () => setStep((s) => Math.max(1, s - 1));
 
   async function pickPhoto(fromCamera: boolean) {
-    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 };
+    const options: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 1,
+    };
     if (fromCamera) {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
@@ -195,12 +200,18 @@ export default function Onboarding() {
                   onPress={() =>
                     set(
                       'restDays',
-                      on ? a.restDays.filter((x) => x !== i) : a.restDays.length < 2 ? [...a.restDays, i] : [a.restDays[1], i],
+                      on
+                        ? a.restDays.filter((x) => x !== i)
+                        : a.restDays.length < 2
+                          ? [...a.restDays, i]
+                          : [a.restDays[1], i],
                     )
                   }
                   style={[
                     styles.chip,
-                    on ? { backgroundColor: t.ink, borderColor: t.ink } : { backgroundColor: t.surface, borderColor: t.line },
+                    on
+                      ? { backgroundColor: t.ink, borderColor: t.ink }
+                      : { backgroundColor: t.surface, borderColor: t.line },
                   ]}>
                   <Text style={{ color: on ? t.onInk : t.ink, fontSize: 14 }}>{d.short}</Text>
                 </Pressable>
@@ -249,7 +260,12 @@ export default function Onboarding() {
       title = 'Você já tem uma ficha de treino?';
       subtitle = 'Pode ser a da academia ou a do seu personal';
       body = sheetChoices.map((o) => (
-        <OptionCard key={o.value} {...o} selected={a.sheetChoice === o.value} onPress={() => set('sheetChoice', o.value)} />
+        <OptionCard
+          key={o.value}
+          {...o}
+          selected={a.sheetChoice === o.value}
+          onPress={() => set('sheetChoice', o.value)}
+        />
       ));
       canContinue = a.sheetChoice !== null;
       break;
@@ -355,14 +371,34 @@ export default function Onboarding() {
             placeholder="@seunome"
             autoCapitalize="none"
             autoCorrect={false}
-            onChangeText={(v) => set('username', v.replace(/^@/, '').toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20))}
-            state={usernameState === 'ok' ? 'ok' : usernameState === 'taken' || usernameState === 'invalid' ? 'error' : 'default'}
+            onChangeText={(v) =>
+              set(
+                'username',
+                v
+                  .replace(/^@/, '')
+                  .toLowerCase()
+                  .replace(/[^a-z0-9._]/g, '')
+                  .slice(0, 20),
+              )
+            }
+            state={
+              usernameState === 'ok'
+                ? 'ok'
+                : usernameState === 'taken' || usernameState === 'invalid'
+                  ? 'error'
+                  : 'default'
+            }
           />
           <Text
             style={{
               fontSize: 12,
               marginTop: -4,
-              color: usernameState === 'ok' ? t.ok : usernameState === 'checking' || usernameState === 'idle' ? t.muted : t.danger,
+              color:
+                usernameState === 'ok'
+                  ? t.ok
+                  : usernameState === 'checking' || usernameState === 'idle'
+                    ? t.muted
+                    : t.danger,
             }}>
             {
               {
@@ -508,14 +544,37 @@ const styles = StyleSheet.create({
   bottom: { marginTop: 'auto', paddingTop: 24, gap: 10 },
   days: { flexDirection: 'row', justifyContent: 'space-between' },
   chip: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  card: { flexDirection: 'row', gap: 12, alignItems: 'center', borderWidth: 1, borderRadius: 18, padding: 14, marginTop: 16 },
+  card: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 16,
+  },
   sexRow: { flexDirection: 'row', gap: 12 },
   sexCard: { flex: 1, borderRadius: 18, padding: 8, alignItems: 'center' },
-  sexPaper: { width: '100%', aspectRatio: 0.6, backgroundColor: '#F4F2EA', borderRadius: 12, overflow: 'hidden', padding: 6 },
+  sexPaper: {
+    width: '100%',
+    aspectRatio: 0.6,
+    backgroundColor: '#F4F2EA',
+    borderRadius: 12,
+    overflow: 'hidden',
+    padding: 6,
+  },
   sexImg: { flex: 1 },
   box: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
   wheels: { flexDirection: 'row', marginTop: 4 },
-  avatar: { width: 124, height: 124, borderRadius: 62, borderWidth: 1, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  avatar: {
+    width: 124,
+    height: 124,
+    borderRadius: 62,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
   photoButtons: { flexDirection: 'row', gap: 10, marginVertical: 8 },
   moons: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 28, marginBottom: 18 },
 });

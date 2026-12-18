@@ -1,6 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { cardShadow, type, useTheme } from "@/theme";
+import { cardShadow, type, useTheme } from '@/theme';
 
 // Abas em pílula: trilho cinza-claro e a opção ativa em branco.
 export function Segmented<T extends string>({
@@ -19,8 +19,7 @@ export function Segmented<T extends string>({
         styles.track,
         { backgroundColor: t.dark ? t.surface : t.surfaceAlt },
         t.dark && { borderWidth: 1, borderColor: t.line },
-      ]}
-    >
+      ]}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -33,11 +32,8 @@ export function Segmented<T extends string>({
               styles.item,
               on && { backgroundColor: t.dark ? t.surfaceAlt : t.surface },
               on && !t.dark && cardShadow(t),
-            ]}
-          >
-            <Text style={[type.labelLg, { color: on ? t.ink : t.muted }]}>
-              {o.label}
-            </Text>
+            ]}>
+            <Text style={[type.labelLg, { color: on ? t.ink : t.muted }]}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -46,11 +42,11 @@ export function Segmented<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: "row", padding: 4, borderRadius: 999 },
+  track: { flexDirection: 'row', padding: 4, borderRadius: 999 },
   item: {
     flex: 1,
     paddingVertical: 8,
     borderRadius: 999,
-    alignItems: "center",
+    alignItems: 'center',
   },
 });

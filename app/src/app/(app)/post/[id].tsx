@@ -102,7 +102,9 @@ function Detail({ w, t }: { w: WorkoutDetail; t: Theme }) {
               <Text style={{ color: t.muted, fontSize: 10, flex: 1 }}>Carga e repetições</Text>
             </View>
             {e.sets.map((s) => (
-              <View key={s.id} style={[styles.setRow, { borderTopColor: t.line, borderTopWidth: StyleSheet.hairlineWidth }]}>
+              <View
+                key={s.id}
+                style={[styles.setRow, { borderTopColor: t.line, borderTopWidth: StyleSheet.hairlineWidth }]}>
                 <Text style={[styles.setCol, { color: s.warmup ? t.muted : t.ink }]}>{s.warmup ? 'A' : ++n}</Text>
                 <Text style={{ color: t.ink, fontSize: 12, flex: 1 }}>
                   {s.weightKg != null ? `${formatNumber(s.weightKg)} kg` : '—'} × {s.reps ?? '—'}
@@ -163,7 +165,11 @@ function Detail({ w, t }: { w: WorkoutDetail; t: Theme }) {
           returnKeyType="send"
         />
         <Pressable accessibilityRole="button" accessibilityLabel="Enviar comentário" hitSlop={10} onPress={send}>
-          {addComment.isPending ? <ActivityIndicator color={t.muted} /> : <Feather name="send" size={17} color={t.ink} />}
+          {addComment.isPending ? (
+            <ActivityIndicator color={t.muted} />
+          ) : (
+            <Feather name="send" size={17} color={t.ink} />
+          )}
         </Pressable>
       </View>
     </View>
@@ -191,9 +197,33 @@ const styles = StyleSheet.create({
   exercise: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
   setRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 6 },
   setCol: { width: 40, fontSize: 12 },
-  pr: { flexDirection: 'row', alignItems: 'center', gap: 3, borderWidth: 1, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
-  social: { flexDirection: 'row', gap: 18, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, marginTop: 8 },
+  pr: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  social: {
+    flexDirection: 'row',
+    gap: 18,
+    paddingVertical: 10,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginTop: 8,
+  },
   action: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   comment: { flexDirection: 'row', gap: 10, marginTop: 12 },
-  input: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 6, marginTop: 16 },
+  input: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    marginTop: 16,
+  },
 });

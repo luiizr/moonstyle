@@ -1,7 +1,7 @@
-import Svg, { Path } from "react-native-svg";
+import Svg, { Path } from 'react-native-svg';
 
-import { useTheme } from "@/theme";
-import { LOGO_PATH } from "@/theme/logo-path";
+import { useTheme } from '@/theme';
+import { LOGO_PATH } from '@/theme/logo-path';
 
 export function Logo({ size = 84, color }: { size?: number; color?: string }) {
   const theme = useTheme();

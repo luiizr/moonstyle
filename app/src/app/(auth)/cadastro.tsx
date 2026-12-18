@@ -1,13 +1,14 @@
-import Feather from '@expo/vector-icons/Feather';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInputInstance, View } from 'react-native';
+import { Link } from 'expo-router';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
 import { TextField } from '@/components/text-field';
 import { authClient, authErrorMessage } from '@/lib/auth-client';
-import { fonts, useTheme } from '@/theme';
+import { cardShadow, fonts, type, useTheme } from '@/theme';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -27,8 +28,8 @@ export default function Cadastro() {
 
   const rules = [
     { label: 'As senhas coincidem', ok: confirm.length > 0 && password === confirm },
-    { label: '8 ou mais caracteres', ok: password.length >= 8 },
-    { label: 'Pelo menos um número', ok: /\d/.test(password) },
+    { label: 'Pelo menos 8 caracteres', ok: password.length >= 8 },
+    { label: 'Um número', ok: /\d/.test(password) },
     { label: 'Uma letra maiúscula', ok: /[A-ZÀ-Ý]/.test(password) },
   ];
   const emailOk = EMAIL_RE.test(email.trim());
@@ -36,7 +37,18 @@ export default function Cadastro() {
   const confirmState = confirm.length === 0 ? 'default' : password === confirm ? 'ok' : 'error';
 
   async function submit() {
-    if (!valid) return;
+    if (!valid) {
+      setError(
+        name.trim().length < 2
+          ? 'Digite seu nome.'
+          : !emailOk
+            ? 'Digite um e-mail válido.'
+            : !rules.every((r) => r.ok)
+              ? 'A senha ainda não cumpre todas as regras.'
+              : 'Aceite os termos para continuar.',
+      );
+      return;
+    }
     setError(null);
     setLoading(true);
     const { error: err } = await authClient.signUp.email({
@@ -51,15 +63,24 @@ export default function Cadastro() {
 
   return (
     <Screen>
-      <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12} onPress={() => router.back()}>
-        <Feather name="arrow-left" size={22} color={t.ink} />
-      </Pressable>
-      <Text style={[styles.title, { color: t.ink }]}>Criar conta</Text>
-      <Text style={[styles.subtitle, { color: t.muted }]}>Leva menos de um minuto</Text>
+      <View style={styles.header}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          hitSlop={8}
+          onPress={() => router.back()}
+          style={styles.back}>
+          <MaterialIcons name="arrow-back" size={24} color={t.ink} />
+        </Pressable>
+        <Text style={[type.headlineLgMobile, { color: t.ink, marginTop: 8 }]}>Crie sua conta</Text>
+        <Text style={[type.bodyMd, { color: t.muted, marginTop: 4 }]}>Leva menos de um minuto.</Text>
+      </View>
 
-      <View style={styles.form}>
+      <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
         <TextField
           label="Nome"
+          variant="outside"
+          placeholder="Seu nome completo"
           value={name}
           onChangeText={setName}
           autoCapitalize="words"
@@ -71,6 +92,8 @@ export default function Cadastro() {
         <TextField
           ref={emailRef}
           label="E-mail"
+          variant="outside"
+          placeholder="voce@exemplo.com"
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -84,6 +107,8 @@ export default function Cadastro() {
         <TextField
           ref={passwordRef}
           label="Senha"
+          variant="outside"
+          placeholder="Crie uma senha"
           value={password}
           onChangeText={setPassword}
           password
@@ -95,6 +120,8 @@ export default function Cadastro() {
         <TextField
           ref={confirmRef}
           label="Confirmar senha"
+          variant="outside"
+          placeholder="Repita sua senha"
           value={confirm}
           onChangeText={setConfirm}
           password
@@ -107,8 +134,12 @@ export default function Cadastro() {
         <View style={styles.rules}>
           {rules.map((r) => (
             <View key={r.label} style={styles.rule}>
-              <Feather name={r.ok ? 'check' : 'circle'} size={13} color={r.ok ? t.ok : t.muted} />
-              <Text style={{ fontSize: 12, color: r.ok ? t.ok : t.muted }}>
+              <MaterialIcons
+                name={r.ok ? 'check-circle-outline' : 'radio-button-unchecked'}
+                size={14}
+                color={r.ok ? t.ok : t.subtle}
+              />
+              <Text style={[type.labelSm, { color: r.ok ? t.ok : t.subtle }]}>
                 {r.label === 'As senhas coincidem' && confirmState === 'error' ? 'As senhas não coincidem' : r.label}
               </Text>
             </View>
@@ -123,32 +154,42 @@ export default function Cadastro() {
           <View
             style={[
               styles.box,
-              { borderColor: t.ink, backgroundColor: accepted ? t.ink : 'transparent' },
+              { borderColor: accepted ? t.gold : t.hairline, backgroundColor: accepted ? t.gold : t.surface },
             ]}>
-            {accepted ? <Feather name="check" size={12} color={t.onInk} /> : null}
+            {accepted ? <MaterialIcons name="check" size={12} color="#1B1C1A" /> : null}
           </View>
-          <Text style={{ flex: 1, fontSize: 12, color: t.muted }}>
-            Li e aceito os termos de uso e a política de privacidade
+          <Text style={[type.bodyMd, { flex: 1, color: t.muted }]}>
+            Li e aceito os <Text style={[styles.strong, { color: t.ink }]}>Termos de uso</Text> e a{' '}
+            <Text style={[styles.strong, { color: t.ink }]}>Política de privacidade</Text>
           </Text>
         </Pressable>
+
+        {error ? <Text style={[type.bodyMd, { color: t.danger, textAlign: 'center' }]}>{error}</Text> : null}
+        <View style={{ paddingTop: 8 }}>
+          <Button title="Criar conta" onPress={submit} loading={loading} />
+        </View>
       </View>
 
-      <View style={styles.bottom}>
-        {error ? <Text style={[styles.error, { color: t.danger }]}>{error}</Text> : null}
-        <Button title="Criar conta" onPress={submit} loading={loading} disabled={!valid} />
+      <View style={styles.footer}>
+        <Text style={[type.bodyMd, { color: t.muted }]}>Já tem conta? </Text>
+        <Link href="/" asChild>
+          <Pressable accessibilityRole="link">
+            <Text style={[type.bodyMd, styles.strong, { color: t.ink }]}>Entrar</Text>
+          </Pressable>
+        </Link>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontFamily: fonts.serif, fontSize: 30, marginTop: 14 },
-  subtitle: { fontSize: 14, marginTop: 2 },
-  form: { marginTop: 20, gap: 10 },
-  rules: { gap: 4, marginTop: 2 },
-  rule: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  terms: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 8 },
-  box: { width: 18, height: 18, borderRadius: 5, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  bottom: { marginTop: 'auto', paddingTop: 24, gap: 10 },
-  error: { fontSize: 13, textAlign: 'center' },
+  header: { paddingTop: 4, paddingBottom: 24 },
+  back: { width: 40, height: 40, marginLeft: -8, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  card: { borderWidth: 1, borderRadius: 12, padding: 24, gap: 16 },
+  rules: { gap: 6, paddingTop: 4 },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  terms: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingTop: 4 },
+  box: { width: 16, height: 16, borderRadius: 4, borderWidth: 1, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  strong: { fontFamily: fonts.sansSemi, textDecorationLine: 'underline' },
+  footer: { marginTop: 'auto', paddingVertical: 24, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
 });
