@@ -59,6 +59,40 @@ meRouter.put('/profile', async (req, res) => {
   res.json({ profile: row });
 });
 
+const profilePatch = z
+  .object({
+    name: z.string().trim().min(2).max(60),
+    username: z.string().trim().toLowerCase().regex(USERNAME_RE),
+    restDays: z.array(z.number().int().min(0).max(6)).max(2),
+    heightCm: z.number().int().min(100).max(250),
+    weightKg: z.number().min(30).max(300),
+  })
+  .partial();
+
+// Muda só o que veio (configurações e editar perfil).
+meRouter.patch('/profile', async (req, res) => {
+  const parsed = profilePatch.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Dados inválidos.', issues: parsed.error.issues });
+    return;
+  }
+  const userId = req.session!.user.id;
+  const { name, ...rest } = parsed.data;
+  if (rest.username) {
+    const [taken] = await db.select({ userId: profile.userId }).from(profile).where(eq(profile.username, rest.username));
+    if (taken && taken.userId !== userId) {
+      res.status(409).json({ error: 'Esse nome de usuário já está em uso.' });
+      return;
+    }
+  }
+  if (rest.restDays) rest.restDays = [...new Set(rest.restDays)];
+  if (name) await db.update(user).set({ name }).where(eq(user.id, userId));
+  const [row] = Object.keys(rest).length
+    ? await db.update(profile).set(rest).where(eq(profile.userId, userId)).returning()
+    : await db.select().from(profile).where(eq(profile.userId, userId));
+  res.json({ profile: row ?? null });
+});
+
 // Foto de perfil: o app manda a imagem já reduzida (JPEG); guardamos no Vercel Blob.
 meRouter.post('/avatar', express.raw({ type: 'image/*', limit: '4mb' }), async (req, res) => {
   if (!Buffer.isBuffer(req.body) || req.body.length === 0) {

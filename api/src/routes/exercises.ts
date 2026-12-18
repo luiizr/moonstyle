@@ -23,6 +23,7 @@ function summary(x: Exercise) {
     slug: x.slug,
     name: x.name,
     primary: x.primary,
+    primaryName: findMuscle(x.primary)?.name ?? null,
     secondary: x.secondary,
     equipment: x.equipment,
     equipmentName: EQUIPMENT[x.equipment],

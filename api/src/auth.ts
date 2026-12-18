@@ -17,6 +17,8 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? (vercelUrl ? `https://${vercelUrl}` : undefined),
   database: drizzleAdapter(db, { provider: 'pg', schema }),
   emailAndPassword: { enabled: true, minPasswordLength: 8 },
+  // Permite que a pessoa apague a própria conta (os dados dela somem junto, em cascata).
+  user: { deleteUser: { enabled: true } },
   plugins: [expo()],
   trustedOrigins: [
     'stride://',

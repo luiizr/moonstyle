@@ -7,6 +7,7 @@ import { exercisesRouter } from './routes/exercises.js';
 import { groupsRouter } from './routes/groups.js';
 import { meRouter } from './routes/me.js';
 import { usernamesRouter } from './routes/usernames.js';
+import { routinesRouter } from './routes/routines.js';
 import { usersRouter } from './routes/users.js';
 import { workoutsRouter } from './routes/workouts.js';
 
@@ -50,7 +51,8 @@ app.get('/api/health', async (_req, res) => {
     return;
   }
   try {
-    const rows = await sql`select count(*)::int as tabelas from information_schema.tables where table_schema = 'public'`;
+    const rows =
+      await sql`select count(*)::int as tabelas from information_schema.tables where table_schema = 'public'`;
     res.json({ api: 'ok', banco: 'ok', tabelas: rows[0]?.tabelas ?? 0 });
   } catch (error) {
     console.error(error);
@@ -63,6 +65,7 @@ app.use('/api/usernames', usernamesRouter);
 app.use('/api/groups', groupsRouter);
 app.use('/api/exercises', exercisesRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/routines', routinesRouter);
 app.use('/api', workoutsRouter);
 
 // Erros inesperados viram uma resposta em JSON, sem derrubar a função.

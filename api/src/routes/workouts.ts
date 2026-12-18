@@ -110,6 +110,33 @@ workoutsRouter.get('/streak', async (req, res) => {
   res.json(computeStreak(days, p?.restDays ?? [], dayKey(new Date())));
 });
 
+// Séries da última vez que você fez cada exercício (?names=Supino reto,Remada).
+workoutsRouter.get('/workouts/previous', async (req, res) => {
+  const me = req.session!.user.id;
+  const names = String(req.query.names ?? '')
+    .split(',')
+    .map((n) => n.trim())
+    .filter(Boolean)
+    .slice(0, 40);
+  const result: Record<string, { warmup: boolean; weightKg: number | null; reps: number | null }[]> = {};
+  for (const name of names) {
+    const [last] = await db
+      .select({ id: workoutExercise.id })
+      .from(workoutExercise)
+      .innerJoin(workout, eq(workout.id, workoutExercise.workoutId))
+      .where(and(eq(workout.userId, me), eq(workoutExercise.name, name)))
+      .orderBy(desc(workout.startedAt))
+      .limit(1);
+    if (!last) continue;
+    result[name] = await db
+      .select({ warmup: workoutSet.warmup, weightKg: workoutSet.weightKg, reps: workoutSet.reps })
+      .from(workoutSet)
+      .where(eq(workoutSet.exerciseId, last.id))
+      .orderBy(workoutSet.position);
+  }
+  res.json(result);
+});
+
 workoutsRouter.get('/workouts/:id', async (req, res) => {
   const me = req.session!.user.id;
   const id = z.uuid().safeParse(req.params.id);
