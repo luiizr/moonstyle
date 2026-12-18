@@ -38,12 +38,7 @@ app.use(express.json());
 // Fotos de exercícios e músculos (na Vercel, public/ já sai pela CDN).
 app.use('/media', express.static('public/media', { maxAge: '30d' }));
 
-app.use('/api/me', meRouter);
-app.use('/api/usernames', usernamesRouter);
-app.use('/api/groups', groupsRouter);
-app.use('/api/exercises', exercisesRouter);
-app.use('/api', workoutsRouter);
-
+// Rotas abertas antes dos roteadores, porque o de treinos (em /api) exige login.
 app.get('/', (_req, res) => {
   res.json({ name: 'MoonStyle API', status: 'ok' });
 });
@@ -61,6 +56,12 @@ app.get('/api/health', async (_req, res) => {
     res.status(500).json({ api: 'ok', banco: 'erro' });
   }
 });
+
+app.use('/api/me', meRouter);
+app.use('/api/usernames', usernamesRouter);
+app.use('/api/groups', groupsRouter);
+app.use('/api/exercises', exercisesRouter);
+app.use('/api', workoutsRouter);
 
 // Erros inesperados viram uma resposta em JSON, sem derrubar a função.
 app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
