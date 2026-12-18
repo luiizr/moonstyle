@@ -1,18 +1,18 @@
-import Feather from '@expo/vector-icons/Feather';
+import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Avatar } from '@/components/avatar';
 import { Button } from '@/components/button';
 import { Logo } from '@/components/logo';
 import { MoonPhase } from '@/components/moon-phase';
 import { OptionCard } from '@/components/option-card';
 import { Ruler } from '@/components/ruler';
 import { Screen } from '@/components/screen';
-import { TextField } from '@/components/text-field';
-import { Wheel } from '@/components/wheel';
+import { Wheel, WHEEL_ITEM } from '@/components/wheel';
 import {
   durations,
   goals,
@@ -28,7 +28,7 @@ import { uploadAvatar } from '@/features/onboarding/upload-avatar';
 import { ApiError, apiFetch } from '@/lib/api-client';
 import { authClient } from '@/lib/auth-client';
 import { meQueryKey } from '@/lib/me';
-import { fonts, Theme, useTheme } from '@/theme';
+import { cardShadow, fonts, Theme, type, useTheme } from '@/theme';
 
 const TOTAL = 9;
 const THIS_YEAR = new Date().getFullYear();
@@ -153,7 +153,7 @@ export default function Onboarding() {
   };
 
   const daysInMonth = new Date(a.birth.year, a.birth.month + 1, 0).getDate();
-  const trainingDays = weekDays.map((d, i) => ({ ...d, i })).filter((d) => !a.restDays.includes(d.i));
+  const trainingCount = 7 - a.restDays.length;
 
   let title = '';
   let subtitle = '';
@@ -164,28 +164,34 @@ export default function Onboarding() {
 
   switch (step) {
     case 1:
-      title = 'Qual é o seu objetivo principal?';
-      subtitle = 'Usamos isso para sugerir treinos e exercícios';
+      title = 'Qual é o seu objetivo?';
+      subtitle = 'Vamos montar sua experiência com base nisso.';
       body = goals.map((o) => (
         <OptionCard key={o.value} {...o} selected={a.goal === o.value} onPress={() => set('goal', o.value)} />
       ));
       canContinue = a.goal !== null;
       break;
     case 2:
-      title = 'Há quanto tempo você treina?';
-      subtitle = 'Ajusta as explicações e a intensidade sugerida';
+      title = 'Qual é o seu nível?';
+      subtitle = 'Sem julgamento: isso só ajusta as sugestões.';
       body = levels.map((o) => (
         <OptionCard key={o.value} {...o} selected={a.level === o.value} onPress={() => set('level', o.value)} />
       ));
       canContinue = a.level !== null;
       break;
     case 3: {
-      title = 'Quais são seus dias de folga?';
-      subtitle = 'Escolha até 2. Nesses dias sua sequência não quebra';
+      title = 'Quais dias serão de folga?';
+      subtitle = 'Escolha até 2 dias. Folga não quebra sua sequência.';
       const restNames = a.restDays
         .slice()
         .sort()
         .map((i) => weekDays[i].name);
+      // Prévia da semana: cada dia de treino enche um pouco a lua; o último fica cheio e dourado.
+      const week = weekDays.map((d, i) => {
+        const rest = a.restDays.includes(i);
+        const trained = weekDays.filter((_, j) => j <= i && !a.restDays.includes(j)).length;
+        return { ...d, rest, fraction: rest ? 0 : trained / trainingCount };
+      });
       body = (
         <>
           <View style={styles.days}>
@@ -210,25 +216,46 @@ export default function Onboarding() {
                   style={[
                     styles.chip,
                     on
-                      ? { backgroundColor: t.ink, borderColor: t.ink }
-                      : { backgroundColor: t.surface, borderColor: t.line },
+                      ? { backgroundColor: t.ink }
+                      : { backgroundColor: t.surface, borderWidth: 1, borderColor: t.line },
                   ]}>
-                  <Text style={{ color: on ? t.onInk : t.ink, fontSize: 14 }}>{d.short}</Text>
+                  <Text style={[type.labelLg, { color: on ? t.bg : t.ink }]}>{d.short}</Text>
                 </Pressable>
               );
             })}
           </View>
-          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.line }]}>
-            <Logo size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: t.ink, fontWeight: '600', fontSize: 14 }}>
-                {restNames.length ? capitalize(joinPt(restNames)) : 'Sem folga'}
-              </Text>
-              <Text style={{ color: t.muted, fontSize: 13, marginTop: 2 }}>
-                {trainingDays.length === 7
-                  ? 'Treinando os 7 dias, sua lua fica cheia toda semana'
-                  : `Treinando nos outros ${trainingDays.length} dias, sua lua fica cheia toda semana`}
-              </Text>
+          <View style={[styles.card, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
+            <View style={styles.restTop}>
+              <View style={[styles.iconCircle, { backgroundColor: t.goldSoft }]}>
+                <Logo size={24} color={t.goldText} />
+              </View>
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text style={[type.titleMd, { color: t.ink }]}>
+                  {restNames.length ? capitalize(joinPt(restNames)) : 'Sem folga'}
+                </Text>
+                <Text style={[type.bodyMd, { color: t.muted }]}>
+                  {trainingCount === 7
+                    ? 'Treinando os 7 dias, sua lua fica cheia toda semana'
+                    : `Treinando nos outros ${trainingCount} dias, sua lua fica cheia toda semana`}
+                </Text>
+              </View>
+            </View>
+            <View style={[styles.divider, { backgroundColor: t.line }]} />
+            <View style={styles.weekRow}>
+              {week.map((d, i) => (
+                <View key={i} style={styles.weekDay}>
+                  {d.rest ? (
+                    <View style={[styles.restMoon, { borderColor: t.hairline }]} />
+                  ) : d.fraction >= 0.999 ? (
+                    <View style={[styles.fullMoon, { backgroundColor: t.goldSoft, borderColor: t.gold }]}>
+                      <MoonPhase fraction={1} size={14} color={t.dark ? t.gold : t.goldText} />
+                    </View>
+                  ) : (
+                    <MoonPhase fraction={d.fraction} size={24} />
+                  )}
+                  <Text style={[type.labelSm, { color: t.subtle }]}>{d.short}</Text>
+                </View>
+              ))}
             </View>
           </View>
         </>
@@ -236,20 +263,48 @@ export default function Onboarding() {
       break;
     }
     case 4:
-      title = 'Onde você costuma treinar?';
-      subtitle = 'Filtramos exercícios pelos equipamentos disponíveis';
-      body = locations.map((o) => (
-        <OptionCard key={o.value} {...o} selected={a.location === o.value} onPress={() => set('location', o.value)} />
-      ));
+      title = 'Onde você vai treinar?';
+      body = (
+        <View style={styles.grid}>
+          {locations.map((o) => {
+            const on = a.location === o.value;
+            return (
+              <Pressable
+                key={o.value}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => set('location', o.value)}
+                style={[
+                  styles.square,
+                  cardShadow(t),
+                  {
+                    backgroundColor: t.surface,
+                    borderColor: on ? t.ink : t.line,
+                    borderWidth: on ? 2 : 1,
+                  },
+                ]}>
+                {on ? (
+                  <View style={[styles.squareCheck, { backgroundColor: t.gold }]}>
+                    <MaterialIcons name="check" size={16} color="#1B1C1A" />
+                  </View>
+                ) : null}
+                <MaterialIcons name={o.icon!} size={40} color={on ? t.ink : t.muted} />
+                <Text style={[type.titleMd, { color: t.ink }]}>{o.title}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      );
       canContinue = a.location !== null;
       break;
     case 5:
-      title = 'Quanto tempo você tem por treino?';
-      subtitle = 'Ajuda a montar treinos que cabem no seu dia';
+      title = 'Quanto tempo por treino?';
+      subtitle = 'Usamos isso para sugerir treinos do tamanho certo.';
       body = durations.map((o) => (
         <OptionCard
           key={o.value}
           {...o}
+          indicator="ring"
           selected={a.sessionMinutes === o.value}
           onPress={() => set('sessionMinutes', o.value)}
         />
@@ -258,11 +313,11 @@ export default function Onboarding() {
       break;
     case 6:
       title = 'Você já tem uma ficha de treino?';
-      subtitle = 'Pode ser a da academia ou a do seu personal';
       body = sheetChoices.map((o) => (
         <OptionCard
           key={o.value}
           {...o}
+          indicator="check"
           selected={a.sheetChoice === o.value}
           onPress={() => set('sheetChoice', o.value)}
         />
@@ -271,7 +326,7 @@ export default function Onboarding() {
       break;
     case 7:
       title = 'Qual é o seu sexo?';
-      subtitle = 'Usamos para estimar seu metabolismo e o gasto calórico dos treinos';
+      subtitle = 'Usamos para estimar seu gasto calórico nos treinos.';
       body = (
         <View style={styles.sexRow}>
           {(
@@ -287,12 +342,21 @@ export default function Onboarding() {
                 accessibilityRole="radio"
                 accessibilityState={{ selected: on }}
                 onPress={() => set('sex', o.value)}
-                style={[styles.sexCard, { borderColor: on ? t.ink : t.line, borderWidth: on ? 1.5 : 1 }]}>
-                {/* As ilustrações têm fundo de papel: o cartão fica claro também no tema escuro. */}
+                style={[
+                  styles.sexCard,
+                  cardShadow(t),
+                  { backgroundColor: t.surface, borderColor: on ? t.ink : t.line, borderWidth: on ? 2 : 1 },
+                ]}>
+                {on ? (
+                  <View style={[styles.squareCheck, { backgroundColor: t.gold, zIndex: 1 }]}>
+                    <MaterialIcons name="check" size={16} color="#1B1C1A" />
+                  </View>
+                ) : null}
+                {/* As ilustrações têm fundo de papel: o miolo fica claro também no tema escuro. */}
                 <View style={styles.sexPaper}>
                   <Image source={o.img} style={styles.sexImg} contentFit="contain" />
                 </View>
-                <Text style={{ color: t.ink, fontSize: 15, marginTop: 8 }}>{o.label}</Text>
+                <Text style={[type.titleMd, { color: t.ink, marginTop: 12 }]}>{o.label}</Text>
               </Pressable>
             );
           })}
@@ -302,20 +366,39 @@ export default function Onboarding() {
       break;
     case 8:
       title = 'Suas medidas';
-      subtitle = 'Com elas calculamos seu gasto diário. Não aparecem no perfil';
       body = (
         <>
-          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }]}>
-            <ValueRow t={t} label="Peso" value={a.weightKg.toLocaleString('pt-BR')} unit="kg" />
-            <Ruler min={30} max={200} step={0.5} major={10} value={a.weightKg} onChange={(v) => set('weightKg', v)} />
+          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
+            <Text style={[type.titleMd, { color: t.ink }]}>Peso</Text>
+            <BigValue t={t} value={a.weightKg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} unit="kg" />
+            <Ruler
+              min={30}
+              max={200}
+              step={0.1}
+              major={10}
+              minorEvery={2}
+              gap={5.5}
+              value={a.weightKg}
+              onChange={(v) => set('weightKg', v)}
+            />
           </View>
-          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }]}>
-            <ValueRow t={t} label="Altura" value={String(a.heightCm)} unit="cm" />
-            <Ruler min={120} max={220} step={1} major={10} value={a.heightCm} onChange={(v) => set('heightCm', v)} />
+          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
+            <Text style={[type.titleMd, { color: t.ink }]}>Altura</Text>
+            <BigValue t={t} value={String(a.heightCm)} unit="cm" />
+            <Ruler
+              min={120}
+              max={220}
+              step={0.2}
+              major={5}
+              gap={11}
+              value={a.heightCm}
+              onChange={(v) => set('heightCm', Math.round(v))}
+            />
           </View>
-          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }]}>
-            <Text style={{ color: t.muted, fontSize: 12 }}>Data de nascimento</Text>
+          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
+            <Text style={[type.titleMd, { color: t.ink }]}>Data de nascimento</Text>
             <View style={styles.wheels}>
+              <View pointerEvents="none" style={[styles.wheelBand, { backgroundColor: t.surfaceAlt }]} />
               <Wheel
                 items={Array.from({ length: daysInMonth }, (_, i) => String(i + 1))}
                 index={Math.min(a.birth.day, daysInMonth) - 1}
@@ -343,109 +426,117 @@ export default function Onboarding() {
         </>
       );
       break;
-    case 9:
-      title = 'Mostre quem treina';
-      subtitle = 'Sua foto aparece no feed e nos grupos';
+    case 9: {
+      title = 'Sua foto e seu @';
+      const ok = usernameState === 'ok';
+      const bad = usernameState === 'taken' || usernameState === 'invalid';
       body = (
         <>
-          <View style={{ alignItems: 'center' }}>
-            <View style={[styles.avatar, { backgroundColor: t.surface, borderColor: t.line }]}>
+          <View style={styles.photoArea}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Escolher foto"
+              onPress={() => pickPhoto(false)}
+              style={[styles.avatar, { backgroundColor: t.surfaceAlt, borderColor: t.line }]}>
               {a.photoUri ? (
                 <Image source={{ uri: a.photoUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
               ) : (
-                <Feather name="user" size={52} color={t.muted} />
+                <MaterialIcons name="person-outline" size={48} color={t.muted} />
               )}
+            </Pressable>
+            <View style={[styles.camBadge, { backgroundColor: t.gold, borderColor: t.bg }]}>
+              <MaterialIcons name="photo-camera" size={16} color="#1B1C1A" />
             </View>
           </View>
           <View style={styles.photoButtons}>
-            <View style={{ flex: 1 }}>
-              <Button title="Câmera" variant="outline" onPress={() => pickPhoto(true)} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Button title="Galeria" variant="outline" onPress={() => pickPhoto(false)} />
-            </View>
+            <Pill t={t} label="Tirar foto" onPress={() => pickPhoto(true)} />
+            <Pill t={t} label="Escolher da galeria" onPress={() => pickPhoto(false)} />
           </View>
-          <TextField
-            label="Nome de usuário"
-            value={a.username ? `@${a.username}` : ''}
-            placeholder="@seunome"
-            autoCapitalize="none"
-            autoCorrect={false}
-            onChangeText={(v) =>
-              set(
-                'username',
-                v
-                  .replace(/^@/, '')
-                  .toLowerCase()
-                  .replace(/[^a-z0-9._]/g, '')
-                  .slice(0, 20),
-              )
-            }
-            state={
-              usernameState === 'ok'
-                ? 'ok'
-                : usernameState === 'taken' || usernameState === 'invalid'
-                  ? 'error'
-                  : 'default'
-            }
-          />
-          <Text
-            style={{
-              fontSize: 12,
-              marginTop: -4,
-              color:
-                usernameState === 'ok'
-                  ? t.ok
-                  : usernameState === 'checking' || usernameState === 'idle'
-                    ? t.muted
-                    : t.danger,
-            }}>
-            {
+          <View style={[styles.box, { backgroundColor: t.surface, borderColor: t.line, gap: 8 }, cardShadow(t)]}>
+            <Text style={[type.labelLg, { color: t.ink }]}>@ Nome de usuário</Text>
+            <View
+              style={[
+                styles.userInput,
+                { backgroundColor: t.surfaceLow, borderColor: ok ? t.ok : bad ? t.danger : t.hairline },
+              ]}>
+              <Text style={[type.bodyLg, { color: t.subtle }]}>@</Text>
+              <TextInput
+                value={a.username}
+                placeholder="seunome"
+                placeholderTextColor={t.subtle}
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={(v) =>
+                  set(
+                    'username',
+                    v
+                      .replace(/^@/, '')
+                      .toLowerCase()
+                      .replace(/[^a-z0-9._]/g, '')
+                      .slice(0, 20),
+                  )
+                }
+                style={[type.bodyLg, styles.userText, { color: t.ink }]}
+              />
+              {ok ? <MaterialIcons name="check-circle-outline" size={20} color={t.ok} /> : null}
+            </View>
+            <Text style={[type.labelSm, { color: ok ? t.ok : bad ? t.danger : t.subtle }]}>
               {
-                idle: 'Letras, números, ponto e sublinhado',
-                checking: 'Verificando…',
-                ok: 'Disponível',
-                taken: 'Já está em uso',
-                invalid: 'Use de 3 a 20 letras, números, ponto ou sublinhado',
-              }[usernameState]
-            }
+                {
+                  idle: 'Letras, números, ponto e sublinhado',
+                  checking: 'Verificando…',
+                  ok: 'Disponível',
+                  taken: 'Já está em uso',
+                  invalid: 'Use de 3 a 20 letras, números, ponto ou sublinhado',
+                }[usernameState]
+              }
+            </Text>
+          </View>
+          <Text style={[type.bodyMd, { color: t.subtle, textAlign: 'center', marginTop: 8 }]}>
+            Você pode mudar depois no seu perfil.
           </Text>
         </>
       );
-      canContinue = usernameState === 'ok';
+      canContinue = ok;
       action = finish;
       actionLabel = 'Concluir';
       break;
+    }
   }
 
   return (
     <Screen>
       <View style={styles.top}>
-        {step > 1 ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Voltar" hitSlop={12} onPress={back}>
-            <Feather name="arrow-left" size={22} color={t.ink} />
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+          hitSlop={8}
+          onPress={back}
+          disabled={step === 1}
+          style={[styles.back, { opacity: step === 1 ? 0 : 1 }]}>
+          <MaterialIcons name="arrow-back" size={22} color={t.ink} />
+        </Pressable>
+        <View
+          style={[styles.track, { backgroundColor: t.dark ? t.line : t.surfaceAlt }]}
+          accessibilityRole="progressbar"
+          accessibilityLabel={`Passo ${step} de ${TOTAL}`}>
+          <View style={[styles.fill, { width: `${(step / TOTAL) * 100}%`, backgroundColor: t.gold }]} />
+        </View>
+        {skippable ? (
+          <Pressable accessibilityRole="button" hitSlop={8} onPress={skip} style={styles.skip}>
+            <Text style={[type.labelLg, { color: t.muted }]}>Pular</Text>
           </Pressable>
         ) : (
-          <View />
+          <View style={styles.skip} />
         )}
-        {skippable ? (
-          <Pressable accessibilityRole="button" hitSlop={12} onPress={skip}>
-            <Text style={{ color: t.muted, fontSize: 13 }}>Pular</Text>
-          </Pressable>
-        ) : null}
-      </View>
-      <View style={styles.progress} accessibilityLabel={`Passo ${step} de ${TOTAL}`}>
-        {Array.from({ length: TOTAL }, (_, i) => (
-          <View key={i} style={[styles.bar, { backgroundColor: i < step ? t.ink : t.line }]} />
-        ))}
       </View>
 
-      <Text style={[styles.title, { color: t.ink }]}>{title}</Text>
-      <Text style={[styles.subtitle, { color: t.muted }]}>{subtitle}</Text>
+      <Text style={[type.headlineLgMobile, { color: t.ink }]}>{title}</Text>
+      {subtitle ? <Text style={[type.bodyMd, { color: t.muted, marginTop: 4 }]}>{subtitle}</Text> : null}
       <View style={styles.body}>{body}</View>
 
       <View style={styles.bottom}>
-        {error ? <Text style={{ color: t.danger, textAlign: 'center', fontSize: 13 }}>{error}</Text> : null}
+        {error ? <Text style={[type.bodyMd, { color: t.danger, textAlign: 'center' }]}>{error}</Text> : null}
         <Button title={actionLabel} onPress={action} disabled={!canContinue} loading={saving} />
       </View>
     </Screen>
@@ -453,52 +544,95 @@ export default function Onboarding() {
 }
 
 function GroupInvite({ t, onSkip }: { t: Theme; onSkip: () => void }) {
-  const soon = () => Alert.alert('Em breve', 'Os grupos chegam nas próximas versões do Stride.');
-  const items: { icon: React.ComponentProps<typeof Feather>['name']; text: string }[] = [
-    { icon: 'camera', text: 'Foto diária do treino conta para a sequência do grupo' },
-    { icon: 'calendar', text: 'Calendário de fotos e ranking' },
-    { icon: 'message-circle', text: 'Chat do grupo' },
-    { icon: 'settings', text: 'Quem cria define as folgas e se é público' },
-  ];
+  const soon = () => {
+    const msg = 'Os grupos chegam nas próximas versões do Stride.';
+    if (Platform.OS === 'web') window.alert(msg);
+    else Alert.alert('Em breve', msg);
+  };
   return (
     <Screen>
-      <Pressable style={{ alignSelf: 'flex-end' }} accessibilityRole="button" hitSlop={12} onPress={onSkip}>
-        <Text style={{ color: t.muted, fontSize: 13 }}>Agora não</Text>
+      <Pressable
+        style={styles.close}
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        hitSlop={8}
+        onPress={onSkip}>
+        <MaterialIcons name="close" size={24} color={t.ink} />
       </Pressable>
-      <View style={styles.moons}>
-        {[0.2, 0.4, 0.6, 0.8, 1].map((f) => (
-          <MoonPhase key={f} fraction={f} size={28} />
-        ))}
-      </View>
-      <Text style={[styles.title, { color: t.ink, textAlign: 'center' }]}>Treinar com amigos</Text>
-      <Text style={[styles.subtitle, { color: t.muted, textAlign: 'center' }]}>
-        Monte um grupo e mantenham a sequência juntos
-      </Text>
-      <View style={{ gap: 12, marginTop: 24 }}>
-        {items.map((it) => (
-          <View key={it.text} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <Feather name={it.icon} size={17} color={t.ink} />
-            <Text style={{ color: t.ink, fontSize: 14, flex: 1 }}>{it.text}</Text>
+      <View style={styles.inviteMain}>
+        <View style={styles.faces}>
+          <Avatar name="Mulher" image={null} size={52} source={require('@/assets/images/onboarding/mulher.webp')} />
+          <View style={{ marginHorizontal: -10, zIndex: 1 }}>
+            <Avatar name="Você" image={null} size={72} source={require('@/assets/images/onboarding/homem.webp')} />
           </View>
-        ))}
+          <Avatar name="Amigo" image={null} size={52} source={require('@/assets/images/onboarding/mulher.webp')} />
+        </View>
+        <View style={[styles.moonPill, { backgroundColor: t.surface }]}>
+          {[0.2, 0.4, 0.6, 0.8].map((f) => (
+            <MoonPhase key={f} fraction={f} size={14} />
+          ))}
+          <MoonPhase fraction={1} size={14} color={t.gold} />
+        </View>
+        <Text style={[type.headlineLgMobile, { color: t.ink, textAlign: 'center', marginTop: 32 }]}>
+          Treine junto com seus amigos
+        </Text>
+        <Text style={[type.bodyMd, { color: t.muted, textAlign: 'center', marginTop: 8 }]}>
+          Nos grupos, cada um posta a foto do treino do dia. Quem falta zera a sequência no grupo.
+        </Text>
+        <View style={{ gap: 16, marginTop: 32, alignSelf: 'stretch' }}>
+          <RowCard t={t} icon="add-circle-outline" label="Criar um grupo" onPress={soon} />
+          <RowCard t={t} icon="confirmation-number" label="Entrar com código" onPress={soon} />
+        </View>
       </View>
-      <View style={styles.bottom}>
-        <Button title="Criar um grupo" onPress={soon} />
-        <Button title="Entrar com código de convite" variant="outline" onPress={soon} />
-      </View>
+      <Pressable accessibilityRole="button" onPress={onSkip} style={styles.notNow}>
+        <Text style={[type.labelLg, { color: t.muted }]}>Agora não</Text>
+      </Pressable>
     </Screen>
   );
 }
 
-function ValueRow({ t, label, value, unit }: { t: Theme; label: string; value: string; unit: string }) {
+function RowCard({
+  t,
+  icon,
+  label,
+  onPress,
+}: {
+  t: Theme;
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  label: string;
+  onPress: () => void;
+}) {
   return (
-    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-      <Text style={{ color: t.muted, fontSize: 12 }}>{label}</Text>
-      <Text>
-        <Text style={{ fontFamily: fonts.serif, fontSize: 26, color: t.ink }}>{value}</Text>
-        <Text style={{ color: t.muted, fontSize: 12 }}> {unit}</Text>
-      </Text>
-    </View>
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.rowCard, { backgroundColor: t.surface, borderColor: t.line }, cardShadow(t)]}>
+      <View style={[styles.iconCircle, { backgroundColor: t.goldSoft }]}>
+        <MaterialIcons name={icon} size={22} color="#1B1C1A" />
+      </View>
+      <Text style={[type.titleMd, { color: t.ink, flex: 1 }]}>{label}</Text>
+      <MaterialIcons name="chevron-right" size={22} color={t.ink} />
+    </Pressable>
+  );
+}
+
+function Pill({ t, label, onPress }: { t: Theme; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={[styles.pill, { backgroundColor: t.surface, borderColor: t.hairline }]}>
+      <Text style={[type.labelLg, { color: t.ink }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function BigValue({ t, value, unit }: { t: Theme; value: string; unit: string }) {
+  return (
+    <Text style={styles.bigValue}>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 28, color: t.ink }}>{value}</Text>
+      <Text style={{ fontFamily: fonts.serif, fontSize: 28, color: t.ink }}> {unit}</Text>
+    </Text>
   );
 }
 
@@ -535,46 +669,118 @@ function capitalize(s: string) {
 }
 
 const styles = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 24 },
-  progress: { flexDirection: 'row', gap: 4, marginTop: 10, marginBottom: 20 },
-  bar: { flex: 1, height: 3, borderRadius: 2 },
-  title: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 32 },
-  subtitle: { fontSize: 14, marginTop: 6 },
-  body: { marginTop: 20, gap: 9 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: 16, height: 40, marginBottom: 24 },
+  back: { width: 36, height: 36, marginLeft: -6, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  track: { flex: 1, height: 4, borderRadius: 2, overflow: 'hidden' },
+  fill: { height: '100%', borderRadius: 2 },
+  skip: { minWidth: 40, alignItems: 'flex-end' },
+  body: { marginTop: 24, gap: 12 },
   bottom: { marginTop: 'auto', paddingTop: 24, gap: 10 },
-  days: { flexDirection: 'row', justifyContent: 'space-between' },
-  chip: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  card: {
-    flexDirection: 'row',
-    gap: 12,
+  days: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, marginBottom: 12 },
+  chip: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  card: { borderWidth: 1, borderRadius: 12, padding: 24 },
+  restTop: { flexDirection: 'row', gap: 16, alignItems: 'flex-start' },
+  iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  divider: { height: 1, marginVertical: 16 },
+  weekRow: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: 4 },
+  weekDay: { alignItems: 'center', gap: 6 },
+  restMoon: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed' },
+  fullMoon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1.5,
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: 18,
-    padding: 14,
-    marginTop: 16,
+    justifyContent: 'center',
   },
-  sexRow: { flexDirection: 'row', gap: 12 },
-  sexCard: { flex: 1, borderRadius: 18, padding: 8, alignItems: 'center' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
+  square: {
+    width: '47.5%',
+    flexGrow: 1,
+    aspectRatio: 1,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    padding: 16,
+  },
+  squareCheck: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sexRow: { flexDirection: 'row', gap: 16 },
+  sexCard: { flex: 1, borderRadius: 12, padding: 12, alignItems: 'center' },
   sexPaper: {
     width: '100%',
     aspectRatio: 0.6,
     backgroundColor: '#F4F2EA',
-    borderRadius: 12,
+    borderRadius: 8,
     overflow: 'hidden',
     padding: 6,
   },
   sexImg: { flex: 1 },
-  box: { borderWidth: 1, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 12 },
-  wheels: { flexDirection: 'row', marginTop: 4 },
+  box: { borderWidth: 1, borderRadius: 12, padding: 16 },
+  bigValue: { textAlign: 'center', marginTop: 4 },
+  wheels: { flexDirection: 'row', marginTop: 12 },
+  wheelBand: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: WHEEL_ITEM * 2,
+    height: WHEEL_ITEM,
+    borderRadius: 8,
+  },
+  photoArea: { alignSelf: 'center', marginTop: 8 },
   avatar: {
-    width: 124,
-    height: 124,
-    borderRadius: 62,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
   },
-  photoButtons: { flexDirection: 'row', gap: 10, marginVertical: 8 },
-  moons: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 28, marginBottom: 18 },
+  camBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 4,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoButtons: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginBottom: 16 },
+  pill: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  userInput: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  userText: { flex: 1, padding: 0, ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null) },
+  close: { alignSelf: 'flex-end', padding: 4 },
+  inviteMain: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  faces: { flexDirection: 'row', alignItems: 'center' },
+  moonPill: {
+    flexDirection: 'row',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginTop: -6,
+    zIndex: 2,
+  },
+  rowCard: { flexDirection: 'row', alignItems: 'center', gap: 16, borderWidth: 1, borderRadius: 12, padding: 16 },
+  notNow: { alignSelf: 'center', paddingVertical: 16 },
 });

@@ -1,9 +1,20 @@
-import { Image } from 'expo-image';
+import { Image, ImageSource } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useTheme } from '@/theme';
 
-export function Avatar({ name, image, size = 34 }: { name: string; image?: string | null; size?: number }) {
+export function Avatar({
+  name,
+  image,
+  size = 34,
+  source,
+}: {
+  name: string;
+  image?: string | null;
+  size?: number;
+  // Imagem local (ilustração) no lugar da foto, mostrando o rosto no topo.
+  source?: ImageSource | number;
+}) {
   const t = useTheme();
   const initials = name
     .split(' ')
@@ -23,7 +34,17 @@ export function Avatar({ name, image, size = 34 }: { name: string; image?: strin
           borderColor: t.line,
         },
       ]}>
-      {image ? (
+      {source ? (
+        <Image
+          source={source}
+          style={[
+            StyleSheet.absoluteFill,
+            { backgroundColor: '#F4F2EA', transform: [{ scale: 1.9 }, { translateY: size * 0.22 }] },
+          ]}
+          contentFit="cover"
+          contentPosition="top"
+        />
+      ) : image ? (
         <Image source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <Text style={{ color: t.ink, fontSize: size * 0.34 }}>{initials}</Text>

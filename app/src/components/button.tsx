@@ -40,7 +40,13 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled 
 
 const shadow = Platform.select({
   web: { boxShadow: '0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)' },
-  default: { shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6, shadowOffset: { width: 0, height: 4 }, elevation: 3 },
+  default: {
+    shadowColor: '#000',
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 3,
+  },
 }) as object;
 
 const styles = StyleSheet.create({

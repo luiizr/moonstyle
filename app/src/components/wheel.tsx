@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
-import { fonts, useTheme } from '@/theme';
+import { fonts, type, useTheme } from '@/theme';
 
-const ITEM = 34;
+export const WHEEL_ITEM = 34;
+const ITEM = WHEEL_ITEM;
 
 type Props = { items: string[]; index: number; onChange: (i: number) => void };
 
-// Roda vertical (como o seletor de data do iPhone), com 3 itens visíveis.
+// Roda vertical (como o seletor de data do iPhone), com 5 itens visíveis.
 export function Wheel({ items, index, onChange }: Props) {
   const t = useTheme();
   const ref = useRef<ScrollViewInstance>(null);
@@ -26,7 +27,7 @@ export function Wheel({ items, index, onChange }: Props) {
         decelerationRate="fast"
         scrollEventThrottle={16}
         nestedScrollEnabled
-        contentContainerStyle={{ paddingVertical: ITEM }}
+        contentContainerStyle={{ paddingVertical: ITEM * 2 }}
         onScroll={(e) => {
           const i = Math.min(items.length - 1, Math.max(0, Math.round(e.nativeEvent.contentOffset.y / ITEM)));
           if (i !== index) onChange(i);
@@ -35,7 +36,9 @@ export function Wheel({ items, index, onChange }: Props) {
           <View key={label + i} style={styles.item}>
             <Text
               style={
-                i === index ? { fontFamily: fonts.serif, fontSize: 20, color: t.ink } : { fontSize: 13, color: t.muted }
+                i === index
+                  ? [type.titleMd, { fontFamily: fonts.sansSemi, color: t.ink }]
+                  : [type.bodyMd, { color: t.subtle, opacity: Math.abs(i - index) > 1 ? 0.6 : 1 }]
               }>
               {label}
             </Text>
@@ -47,6 +50,6 @@ export function Wheel({ items, index, onChange }: Props) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: ITEM * 3, flex: 1 },
+  wrap: { height: ITEM * 5, flex: 1 },
   item: { height: ITEM, alignItems: 'center', justifyContent: 'center' },
 });

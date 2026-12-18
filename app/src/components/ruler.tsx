@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { LayoutChangeEvent, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, Platform, ScrollView, ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
-import { useTheme } from '@/theme';
-
-const GAP = 10; // pixels entre cada marcação
+import { type, useTheme } from '@/theme';
 
 type Props = {
   min: number;
@@ -12,10 +10,15 @@ type Props = {
   value: number;
   onChange: (v: number) => void;
   major?: number;
+  // Desenha só uma a cada N marcações pequenas (as outras viram espaço).
+  minorEvery?: number;
+  // Pixels entre cada passo.
+  gap?: number;
 };
 
 // Régua horizontal que se arrasta; o valor é o que fica sob o traço do meio.
-export function Ruler({ min, max, step, value, onChange, major = 10 }: Props) {
+export function Ruler({ min, max, step, value, onChange, major = 10, minorEvery = 1, gap = 11 }: Props) {
+  const GAP = gap;
   const t = useTheme();
   const ref = useRef<ScrollViewInstance>(null);
   const [width, setWidth] = useState(0);
@@ -50,35 +53,44 @@ export function Ruler({ min, max, step, value, onChange, major = 10 }: Props) {
           <View style={styles.ticks}>
             {Array.from({ length: count }, (_, i) => {
               const isMajor = i % major === 0;
-              const isHalf = !isMajor && i % (major / 2) === 0;
+              const label = Number((min + i * step).toFixed(1));
               return (
                 <View key={i} style={{ width: GAP, alignItems: 'flex-start' }}>
                   <View
                     style={{
                       width: 1,
-                      height: isMajor ? 20 : isHalf ? 14 : 9,
-                      backgroundColor: t.muted,
+                      height: isMajor ? 18 : 9,
+                      backgroundColor: isMajor ? t.subtle : i % minorEvery === 0 ? t.hairline : 'transparent',
                     }}
                   />
+                  {isMajor ? (
+                    <Text style={[type.labelSm, styles.label, { color: t.subtle }]}>
+                      {label.toLocaleString('pt-BR')}
+                    </Text>
+                  ) : null}
                 </View>
               );
             })}
           </View>
         </ScrollView>
       ) : null}
-      <View pointerEvents="none" style={[styles.center, { left: width / 2 - 1, backgroundColor: t.ink }]} />
+      <View pointerEvents="none" style={[styles.center, { left: width / 2 - 1, backgroundColor: t.gold }]} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { height: 30, marginTop: 8 },
-  ticks: { flexDirection: 'row', alignItems: 'flex-end', height: 30 },
-  center: {
+  wrap: { height: 40, marginTop: 12 },
+  ticks: { flexDirection: 'row', alignItems: 'flex-start', height: 40 },
+  label: {
     position: 'absolute',
-    bottom: 0,
-    width: 2,
-    height: 28,
-    borderRadius: 1,
+    top: 22,
+    left: -24,
+    width: 49,
+    minWidth: 49,
+    textAlign: 'center',
+    fontWeight: '400',
+    ...(Platform.OS === 'web' ? ({ whiteSpace: 'nowrap' } as object) : null),
   },
+  center: { position: 'absolute', top: -2, width: 2, height: 24, borderRadius: 1 },
 });

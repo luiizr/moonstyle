@@ -1,8 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
+import { Link, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInputInstance, View } from 'react-native';
-import { Link } from 'expo-router';
 
 import { Button } from '@/components/button';
 import { Screen } from '@/components/screen';
