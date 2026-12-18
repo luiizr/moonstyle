@@ -15,12 +15,15 @@ import { useColorScheme } from 'react-native';
 
 import { authClient } from '@/lib/auth-client';
 import { useMe } from '@/lib/me';
+import { useSettings } from '@/lib/settings';
 
 SplashScreen.preventAutoHideAsync();
 
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
+  // Lê a preferência de tema salva (e aplica ao carregar).
+  useSettings((s) => s.theme);
   const scheme = useColorScheme();
   return (
     <QueryClientProvider client={queryClient}>

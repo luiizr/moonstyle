@@ -35,3 +35,14 @@ export function weekdayDateTime(iso: string) {
   const time = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   return `${weekday}, ${day} de ${month} · ${time}`;
 }
+
+// "Hoje", "Ontem" ou "16 de dez".
+export function relativeDay(iso: string) {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (d.toDateString() === today.toDateString()) return 'Hoje';
+  if (d.toDateString() === yesterday.toDateString()) return 'Ontem';
+  return `${d.getDate()} de ${d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '')}`;
+}

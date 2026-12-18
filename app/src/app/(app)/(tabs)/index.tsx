@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
-import { Logo } from '@/components/logo';
+import { AppHeader } from '@/components/app-header';
 import { Segmented } from '@/components/segmented';
 import { FeedTab, useFeed, useStreak } from '@/features/feed/api';
 import { PostCard } from '@/features/feed/post-card';
@@ -43,37 +43,25 @@ export default function Feed() {
 
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: t.bg }]} edges={['top']}>
-      <View style={[styles.header, { backgroundColor: t.bg }]}>
-        <View style={styles.brandRow}>
-          <Logo size={34} color={t.dark ? t.gold : t.ink} />
-          <Text
-            style={[
-              type.headlineSm,
-              {
-                fontFamily: fonts.serifSemi,
-                color: t.ink,
-                letterSpacing: -0.2,
-              },
-            ]}>
-            Stride
-          </Text>
-        </View>
-        <View style={styles.brandRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Notificações"
-            onPress={notifications}
-            style={styles.bell}>
-            <MaterialIcons name="notifications-none" size={22} color={t.ink} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Perfil"
-            onPress={() => router.push('/perfil' as Href)}>
-            <Avatar name={me.data?.user.name ?? ''} image={me.data?.user.image} size={36} />
-          </Pressable>
-        </View>
-      </View>
+      <AppHeader
+        right={
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Notificações"
+              onPress={notifications}
+              style={styles.bell}>
+              <MaterialIcons name="notifications-none" size={22} color={t.ink} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Perfil"
+              onPress={() => router.push('/perfil' as Href)}>
+              <Avatar name={me.data?.user.name ?? ''} image={me.data?.user.image} size={36} />
+            </Pressable>
+          </>
+        }
+      />
 
       <FlatList
         data={items}
@@ -156,14 +144,6 @@ function Empty({ t, title, text }: { t: ReturnType<typeof useTheme>; title: stri
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   bell: {
     width: 40,
     height: 40,
